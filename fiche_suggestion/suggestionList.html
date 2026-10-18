@@ -1107,6 +1107,7 @@
       active,
       gestionActions: active && Boolean(agent?.Gestion_actions),
       gestionAnnuaire: active && Boolean(agent?.Gestion_annuaire),
+      annuaireTousServices: active && Boolean(agent?.Annuaire_tous_services),
       gestionMct: active && Boolean(agent?.Gestion_MCT),
       gestionSuggestions: active && Boolean(agent?.Gestion_suggestions),
       activity: active && Boolean(options.activity),
@@ -1354,6 +1355,7 @@
       active: true,
       gestionActions: true,
       gestionAnnuaire: true,
+      annuaireTousServices: true,
       gestionMct: true,
       gestionSuggestions: true,
       activity: true,
@@ -2122,7 +2124,10 @@ globalThis.R3ModeFiche = { retour: "📬 • Consulter les suggestions" };
     return state.actions.get(Number(validScalar(suggestion.tache))) || null;
   }
 
+  // Les suggestions déposées avant la colonne titre gardent leur première ligne.
   function title(suggestion) {
+    const titre = String(validScalar(suggestion.titre) || "").trim();
+    if (titre) return titre;
     const text = String(validScalar(suggestion.description) || "").trim();
     if (!text) return `Suggestion #${suggestion.id}`;
     const firstLine = text.split("\n")[0].trim();
@@ -2166,6 +2171,7 @@ globalThis.R3ModeFiche = { retour: "📬 • Consulter les suggestions" };
   function searchText(suggestion) {
     return normalize([
       suggestion.id,
+      suggestion.titre,
       suggestion.description,
       suggestion.statut,
       suggestion.suites,
@@ -2424,6 +2430,7 @@ globalThis.R3ModeFiche = { retour: "📬 • Consulter les suggestions" };
   // que si « Document du MCT » est retenu.
   const MCT_OBJET = "Document du MCT";
   const suggestionFields = [
+    { key: "titre", label: "Titre", type: "text", required: true, span: 2 },
     { key: "description", label: "Votre suggestion", type: "textarea", required: true, span: 2 },
     { key: "objet", label: "Objet de la suggestion", type: "choicelist", options: () => state.objetChoices.map(v => ({ value: v, label: v })), span: 2 },
     { key: "documents_mct", label: "Documents du MCT concernés", type: "mct", span: 2 }

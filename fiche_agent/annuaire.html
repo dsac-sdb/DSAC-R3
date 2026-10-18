@@ -1247,6 +1247,7 @@
       active,
       gestionActions: active && Boolean(agent?.Gestion_actions),
       gestionAnnuaire: active && Boolean(agent?.Gestion_annuaire),
+      annuaireTousServices: active && Boolean(agent?.Annuaire_tous_services),
       gestionMct: active && Boolean(agent?.Gestion_MCT),
       gestionSuggestions: active && Boolean(agent?.Gestion_suggestions),
       activity: active && Boolean(options.activity),
@@ -1494,6 +1495,7 @@
       active: true,
       gestionActions: true,
       gestionAnnuaire: true,
+      annuaireTousServices: true,
       gestionMct: true,
       gestionSuggestions: true,
       activity: true,
@@ -1819,12 +1821,17 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
     return node;
   }
 
+  // Miroir des règles d'accès : DSAC/ANA partout, un encadrant dans son seul
+  // service, chacun sur sa fiche. Le serveur tranche de toute façon.
   function canEditAgent(agent) {
     const shell = globalThis.R3AppShell;
-    return Boolean(shell?.capabilities?.active) && (
-      Boolean(shell?.capabilities?.gestionAnnuaire)
-      || Number(shell?.agentId) === Number(agent?.id)
-    );
+    const caps = shell?.capabilities;
+    if (!caps?.active) return false;
+    if (Number(shell?.agentId) === Number(agent?.id)) return true;
+    if (!caps.gestionAnnuaire) return false;
+    if (caps.annuaireTousServices) return true;
+    const moi = state.agents.find(row => Number(row.id) === Number(shell?.agentId));
+    return Boolean(moi?.Service) && Number(moi.Service) === Number(agent?.Service);
   }
 
   function normalize(value) {

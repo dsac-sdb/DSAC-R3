@@ -1592,6 +1592,7 @@
       active,
       gestionActions: active && Boolean(agent?.Gestion_actions),
       gestionAnnuaire: active && Boolean(agent?.Gestion_annuaire),
+      annuaireTousServices: active && Boolean(agent?.Annuaire_tous_services),
       gestionMct: active && Boolean(agent?.Gestion_MCT),
       gestionSuggestions: active && Boolean(agent?.Gestion_suggestions),
       activity: active && Boolean(options.activity),
@@ -1839,6 +1840,7 @@
       active: true,
       gestionActions: true,
       gestionAnnuaire: true,
+      annuaireTousServices: true,
       gestionMct: true,
       gestionSuggestions: true,
       activity: true,
@@ -3206,7 +3208,9 @@
       const meta = make("span", "action-item-meta");
       meta.appendChild(make("span", "", metaValue(referenceLabel(action.Avancement))));
       meta.appendChild(make("span", "", metaValue(agentLabel(action.Responsable))));
-      if (action.Prochaine_echeance) meta.appendChild(make("span", "", `Échéance ${formatDate(action.Prochaine_echeance)}`));
+      // La plus proche des deux : une action sans échéance intermédiaire montre sa finale.
+      const echeance = actionDeadline(action);
+      if (echeance) meta.appendChild(make("span", "", `Échéance ${formatDate(echeance.valueOf() / 1000)}`));
       const ouvertes = sousActionsDe(action.id).filter(estOuverte).length;
       if (ouvertes) {
         meta.appendChild(make("span", "", `${ouvertes} sous-action${ouvertes > 1 ? "s" : ""} ouverte${ouvertes > 1 ? "s" : ""}`));
