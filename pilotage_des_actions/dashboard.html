@@ -421,6 +421,43 @@
   body.r3-shell-ready .button { min-height: 32px; padding: 5px 11px; font-weight: 600; }
   body.r3-shell-ready .count-badge { padding: 2px 7px; }
   body.r3-shell-ready .pill { min-height: 20px; padding: 2px 7px; }
+
+  /* Barre unique (maquette) : le titre de page est déjà dans le bandeau.
+     Recherche, filtres et compteurs tiennent sur une bande blanche pleine
+     largeur ; la liste devient une colonne de lignes plates. */
+  body.r3-shell-ready .dashboard-shell { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0 0 12px; }
+  body.r3-shell-ready .dashboard-shell > * { grid-column: 1 / -1; margin-inline: 12px; }
+  body.r3-shell-ready .dashboard-shell > .filters-panel { grid-column: 1; grid-row: 1; }
+  body.r3-shell-ready .dashboard-shell > .hero { grid-column: 2; grid-row: 1; }
+  body.r3-shell-ready .dashboard-shell > :is(.hero, .filters-panel) {
+    margin: 0; border: 0; border-bottom: 1px solid var(--r3-border); border-radius: 0; background: var(--r3-surface);
+  }
+  body.r3-shell-ready .hero { display: flex; align-items: flex-end; min-height: 0; padding: 10px 16px 10px 0; }
+  body.r3-shell-ready .hero-brand { display: none; }
+  body.r3-shell-ready .hero-metrics { display: flex; gap: 0; border: 1px solid var(--r3-border); }
+  body.r3-shell-ready .hero-metrics article { min-width: 0; padding: 3px 12px; border-left: 1px solid var(--r3-border); }
+  body.r3-shell-ready .hero-metrics article:first-child { border-left: 0; }
+  body.r3-shell-ready .hero-metrics span { font-size: 10px; white-space: nowrap; }
+  body.r3-shell-ready .hero-metrics strong { margin: 0; font-size: 16px; line-height: 20px; }
+  body.r3-shell-ready .filters-panel { display: flex; flex-wrap: wrap; align-items: flex-end; padding: 10px 16px; }
+  body.r3-shell-ready .filters-panel > .search-box { flex: 3 1 260px; min-width: 0; }
+  body.r3-shell-ready .filters-panel > :is(.filter-field, .plus-de-filtres) { flex: 1 1 120px; min-width: 0; }
+  body.r3-shell-ready .filters-panel > .icon-button { flex: 0 0 auto; }
+  body.r3-shell-ready .workspace { margin-top: 12px; }
+  @media (min-width: 781px) {
+    body.r3-shell-ready .workspace:not([data-mode="fiche"]) { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); }
+  }
+  body.r3-shell-ready .portfolio-panel { padding: 0; }
+  body.r3-shell-ready .portfolio-panel .panel-heading { margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--r3-border); }
+  body.r3-shell-ready .portfolio-panel .section-number { display: none; }
+  body.r3-shell-ready .portfolio-panel .panel-heading h2 { font-size: 13px; }
+  body.r3-shell-ready .action-list { gap: 0; }
+  body.r3-shell-ready .action-item { padding: 9px 14px; border: 0; border-bottom: 1px solid var(--r3-border-subtle, #e3e8ee); }
+  body.r3-shell-ready :is(.action-item, .action-header)::before { display: none; }
+  body.r3-shell-ready .action-item.selected { background: #e8eef7; box-shadow: inset 3px 0 0 var(--r3-primary); }
+  @media (max-width: 720px) {
+    body.r3-shell-ready .dashboard-shell > .hero { grid-column: 1 / -1; grid-row: auto; padding-left: 16px; }
+  }
   body.r3-shell-ready .edit-grid { gap: 10px 14px; padding: 14px 16px; }
   body.r3-shell-ready :is(.edit-field input:not([type="checkbox"], [type="radio"], [type="file"]), .edit-field select:not([multiple]), .edit-field textarea) { min-height: 32px; padding: 5px 8px; }
   body.r3-shell-ready .comment-form { margin-bottom: 12px; padding: 10px; }
@@ -452,6 +489,14 @@
   .r3-edit-bar-title small { color: var(--r3-text-muted); font-size: 12px; }
   .r3-edit-bar-actions { display: flex; gap: 6px; }
   [inert] { opacity: .55; }
+  /* Copier le lien de la fiche : icône de maillon, coche une fois copié. */
+  .lien-fiche { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+  .lien-fiche::before {
+    content: ""; width: 16px; height: 16px; background: currentColor;
+    -webkit-mask: var(--r3-icone-lien) center / contain no-repeat; mask: var(--r3-icone-lien) center / contain no-repeat;
+  }
+  .lien-fiche.is-copied::before { --r3-icone-lien: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E"); }
+  :root { --r3-icone-lien: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1'/%3E%3C/svg%3E"); }
 
   /* Pages fiches : le même habillage sert les quatre domaines. La liste est
      masquée, sa colonne ne doit pas rester réservée — l'attribut passe devant
@@ -517,7 +562,7 @@
       </div>
     </div>
     <div class="hero-metrics" aria-label="Indicateurs du portefeuille">
-      <article><span>Actions</span><strong id="metric-total">—</strong></article>
+      <article hidden><span>Actions</span><strong id="metric-total">—</strong></article>
       <article><span>Actives</span><strong id="metric-active">—</strong></article>
       <article class="metric-warning"><span>Échéance proche</span><strong id="metric-soon">—</strong></article>
       <article class="metric-danger"><span>En retard</span><strong id="metric-overdue">—</strong></article>
@@ -527,7 +572,7 @@
   <section id="filters-panel" class="filters-panel" aria-label="Recherche et filtres">
     <div class="search-box">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.7-4.7m2.2-5.3a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z" /></svg>
-      <input id="search-input" type="search" placeholder="Rechercher partout, ou utiliser $champ:valeur…"
+      <input id="search-input" type="search" placeholder="Rechercher, ou $champ:valeur…"
         autocomplete="off" aria-label="Rechercher dans les actions" aria-autocomplete="list" aria-controls="search-suggestions" />
       <details class="search-help">
         <summary aria-label="Aide sur la recherche avancée" title="Aide sur la recherche avancée">i</summary>
@@ -568,11 +613,6 @@
     </label>
 
     <label class="filter-field">
-      <span>Responsable</span>
-      <input id="owner-filter" type="text" list="dashboard-agents" placeholder="Tous" autocomplete="off" />
-    </label>
-
-    <label class="filter-field">
       <span>Échéance</span>
       <select id="deadline-filter">
         <option value="">Toutes</option>
@@ -585,7 +625,15 @@
 
     <label class="filter-field filter-toggle">
       <span>Mes actions</span>
-      <span class="toggle-control"><input id="my-actions-filter" type="checkbox" /> Me concernant</span>
+      <span class="toggle-control"><input id="my-actions-filter" type="checkbox" /> Mes actions</span>
+    </label>
+
+    <details class="plus-de-filtres">
+      <summary>Plus de filtres</summary>
+      <div class="plus-de-filtres-corps">
+    <label class="filter-field">
+      <span>Responsable</span>
+      <input id="owner-filter" type="text" list="dashboard-agents" placeholder="Tous" autocomplete="off" />
     </label>
 
     <label class="filter-field">
@@ -604,6 +652,14 @@
         <div id="tags-filter" class="multi-filter-options"></div>
       </details>
     </div>
+        <div class="plus-de-filtres-actions">
+          <button id="reset-filters" class="icon-button" type="button" title="Réinitialiser les filtres" aria-label="Réinitialiser les filtres">↺</button>
+          <button id="refresh-button" class="icon-button" type="button" title="Actualiser les données" aria-label="Actualiser les données">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5m10-2a7 7 0 0 0-12-4L4 11m16 2-3 4a7 7 0 0 1-12-4" /></svg>
+          </button>
+        </div>
+      </div>
+    </details>
 
     <label id="identity-filter-field" class="filter-field" hidden>
       <span>Agir en tant que</span>
@@ -612,10 +668,6 @@
 
     <small id="identity-warning" class="identity-warning" role="status" hidden></small>
 
-    <button id="reset-filters" class="icon-button" type="button" title="Réinitialiser les filtres" aria-label="Réinitialiser les filtres">↺</button>
-    <button id="refresh-button" class="icon-button" type="button" title="Actualiser les données" aria-label="Actualiser les données">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5m10-2a7 7 0 0 0-12-4L4 11m16 2-3 4a7 7 0 0 1-12-4" /></svg>
-    </button>
   </section>
 
   <div id="notice" class="notice" role="status" aria-live="polite">Chargement du portefeuille…</div>
@@ -760,6 +812,11 @@
           <small>Aucune sélection : visible par tous les services. Ctrl (⌘ sur Mac) pour en choisir plusieurs.</small>
         </label>
           <label class="edit-field">
+            <span>Processus <b>*</b></span>
+            <select name="processus" multiple size="5" required></select>
+            <small>Au moins un processus. Ctrl (⌘ sur Mac) pour en choisir plusieurs.</small>
+          </label>
+          <label class="edit-field">
             <span>Instance de pilotage</span>
             <select name="instance_pilotage"></select>
           </label>
@@ -818,16 +875,16 @@
           <details id="comments-panel" class="panel comments-panel fiche-volet" open>
             <summary><h2>Commentaires</h2><strong id="parent-comment-count" class="count-badge">0</strong></summary>
             <div class="fiche-volet-corps">
-        <form id="parent-comment-form" class="comment-form">
+        <p id="comment-help" class="volet-aide" hidden>Pour commenter, passez l’action en modification.</p>
+        <form id="parent-comment-form" class="comment-form" hidden>
           <label>
-            <span>Nouveau commentaire</span>
+            <span>Nouveau commentaire — enregistré avec l’action</span>
             <div class="autocomplete">
-              <textarea name="contenu" rows="3" placeholder="Ajouter une information, une décision ou un point d’attention…" required
+              <textarea name="contenu" rows="3" placeholder="Une information, une décision… @ suivi de trois lettres cite un agent, qui sera notifié."
                 aria-autocomplete="list" aria-controls="parent-mention-suggestions"></textarea>
               <div id="parent-mention-suggestions" class="autocomplete-menu" role="listbox" hidden></div>
             </div>
           </label>
-          <button class="button button-primary" type="submit">Publier</button>
         </form>
         <div id="parent-comments" class="comments-list"></div>
             </div>
@@ -1572,6 +1629,35 @@
   .detail-column.is-editing #subactions-panel,
   .detail-column.is-editing #fiche-corps > .fiche-proprietes { display: none; }
   .detail-column.is-editing > #fiche-corps { grid-template-columns: minmax(0, 1fr); }
+  .detail-column.is-creating > #fiche-corps { display: none; }
+
+  /* Largeur de la colonne, pas de l'écran : dans Grist le widget est bien plus
+     étroit que la fenêtre, et Propriétés doit rester à droite tant qu'il y a la place. */
+  .detail-column { container-type: inline-size; }
+  @container (max-width: 640px) {
+    .fiche-corps { grid-template-columns: minmax(0, 1fr); }
+    .fiche-proprietes.panel { position: static; }
+    .inline-editor .fiche-proprietes { padding-left: 0; border-left: 0; }
+  }
+  @container (max-width: 700px) {
+    .action-facts, .edit-faits { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @container (max-width: 460px) {
+    .action-facts, .edit-faits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .plus-de-filtres { position: relative; flex: 0 0 auto !important; }
+  .plus-de-filtres-actions { display: flex; gap: 6px; justify-content: flex-end; }
+  .filters-panel > #identity-filter-field { flex: 0 1 240px !important; }
+  .filters-panel > .filter-toggle { flex: 0 0 auto !important; }
+  .filters-panel > .filter-toggle > span:first-child { display: none; }
+  .filters-panel > .filter-toggle .toggle-control { height: 32px; padding: 0 4px; border: 0; background: transparent; font-size: 13px; }
+  .hero-metrics article[hidden] + article { border-left: 0 !important; }
+  .plus-de-filtres > summary { display: flex; align-items: center; height: 32px; padding: 0 10px; border: 1px solid var(--r3-border, #9aa7b6); border-radius: 2px; background: #ffffff; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .plus-de-filtres-corps { position: absolute; z-index: 6; top: calc(100% + 4px); right: 0; display: grid; gap: 10px; width: 300px; padding: 12px; border: 1px solid var(--r3-border, #9aa7b6); border-radius: 2px; background: #ffffff; box-shadow: 0 6px 16px rgb(20 36 58 / .16); }
+
+  .comment-content { white-space: pre-line; }
+  .mention { padding: 0 3px; border-radius: 2px; background: #e8eef7; color: #0f468c; font-weight: 600; }
 
   .action-item-head { display: flex; align-items: flex-start; gap: 7px; }
   .action-item-head .action-item-title { flex: 1 1 auto; }
@@ -1581,15 +1667,6 @@
   .action-item .value-chips { gap: 3px; }
   .action-item .value-chip { padding: 1px 5px; font-size: 10px; }
 
-  @media (max-width: 1150px) {
-    .fiche-corps { grid-template-columns: minmax(0, 1fr); }
-    .fiche-proprietes.panel { position: static; }
-    .inline-editor .fiche-proprietes { padding-left: 0; border-left: 0; }
-    .action-facts, .edit-faits { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  }
-  @media (max-width: 780px) {
-    .action-facts, .edit-faits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
 </style>
 
 <script>
@@ -2250,6 +2327,7 @@
     parentCommentCount: document.getElementById("parent-comment-count"),
     parentComments: document.getElementById("parent-comments"),
     parentCommentForm: document.getElementById("parent-comment-form"),
+    commentHelp: document.getElementById("comment-help"),
     cascadeDialog: document.getElementById("cascade-dialog"),
     cascadeMessage: document.getElementById("cascade-message"),
     editForm: document.getElementById("edit-form"),
@@ -2287,6 +2365,7 @@
     charges: [],
     steeringBodies: [],
     services: [],
+    processus: [],
     tags: [],
     attachments: new Map(),
     attachmentToken: null,
@@ -2517,17 +2596,20 @@
     try {
       const target = await getPermalinkTarget();
       await copyTextToClipboard(recordPermalink(target, rowId));
-      button.textContent = "Lien copié ✓";
+      button.classList.add("is-copied");
       setNotice(`Lien de la fiche #${rowId} copié dans le presse-papiers.`);
-      window.setTimeout(() => { button.textContent = "Copier l’URL de la fiche"; }, 1500);
+      window.setTimeout(() => button.classList.remove("is-copied"), 1500);
     } catch (error) {
       setNotice(`Copie du lien impossible : ${error?.message || error}`, true);
     }
   }
 
   function copyRecordLinkButton(rowId) {
-    const button = make("button", "button button-secondary", "Copier l’URL de la fiche");
+    // Icône seule (dessinée par app-shell) : le libellé passe par title et aria-label.
+    const button = make("button", "icon-button lien-fiche");
     button.type = "button";
+    button.title = "Copier le lien de la fiche";
+    button.setAttribute("aria-label", button.title);
     button.addEventListener("click", () => copyRecordLink(rowId, button));
     return button;
   }
@@ -2583,6 +2665,16 @@
 
   function agentLabel(id) {
     return state.agents.get(Number(id))?.Email || null;
+  }
+
+  // Agents n'a pas de colonne Nom : le nom se lit dans l'adresse, comme dans
+  // l'annuaire (prenom.nom-compose@… → « Prenom Nom-Compose »).
+  function nomAgent(agent) {
+    const local = String(agent?.Email || "").split("@")[0];
+    if (!local) return agent ? `Agent #${agent.id}` : "";
+    return local.split(".")
+      .map(part => part.split("-").map(bit => bit ? bit[0].toUpperCase() + bit.slice(1) : bit).join("-"))
+      .join(" ");
   }
 
   function dateFromValue(value) {
@@ -2743,6 +2835,10 @@
     {
       key: "Etiquettes", query: "etiquettes", label: "Étiquettes", values: action => choiceValues(action.Etiquettes),
       suggestions: () => state.tags
+    },
+    {
+      key: "Processus", query: "processus", label: "Processus", values: action => referenceListSearchValues(action.Processus),
+      suggestions: () => state.processus.map(row => row.label)
     },
     { key: "Pieces_jointes", query: "piecesjointes", label: "Pièces jointes", values: action => actionResourceSearchValues(action.Pieces_jointes) },
     {
@@ -3239,6 +3335,7 @@
     fillReferenceSelect(fields.charge, state.charges);
     fillReferenceSelect(fields.instance_pilotage, state.steeringBodies);
     fillMultiSelect(fields.visibilite, state.services);
+    fillMultiSelect(fields.processus, state.processus);
   }
 
   function identityStorageKey(apiBaseUrl) {
@@ -3783,7 +3880,8 @@
   function agentChip(agent) {
     const chip = make("span", "agent-chip");
     chip.appendChild(agentAvatar(agent, agent.Email));
-    chip.appendChild(make("span", "", agent.Email));
+    chip.appendChild(make("span", "", nomAgent(agent)));
+    chip.title = agent.Email;
     return chip;
   }
 
@@ -3823,7 +3921,7 @@
     container.style.setProperty("--status-color", statusColor(action));
     container.appendChild(caseTerminee(action));
     const copy = make("div", "action-header-copy");
-    copy.appendChild(make("span", "action-kicker", `${kind.toUpperCase()} · ROW ID ${action.id}`));
+    copy.appendChild(make("span", "action-kicker", `${kind.toUpperCase()} #${action.id}`));
     copy.appendChild(make("h2", "", action.Titre || `${kind} #${action.id}`));
     const etiquettes = choiceValues(action.Etiquettes);
     if (etiquettes.length) copy.appendChild(chipValues(etiquettes));
@@ -3880,8 +3978,10 @@
   function renderEntityGroups(action, groupsContainer, descriptionContainer) {
     groupsContainer.replaceChildren();
     const visibilite = refListIds(action.Visibilite).map(referenceLabel).filter(Boolean);
+    const processus = refListIds(action.Processus).map(referenceLabel).filter(Boolean);
     [
       ["Visibilité", visibilite.length ? chipValues(visibilite) : make("span", "", "Tous les services")],
+      ["Processus", processus.length ? chipValues(processus) : emptyValueNode()],
       ["Instance de pilotage", textValueNode(referenceLabel(action.Instance_de_pilotage))],
       ["Charge estimée", textValueNode(referenceLabel(action.Estimation_charge))],
       ["Parties intéressées", agentChips(refListIds(action.Parties_interessees))],
@@ -4165,6 +4265,33 @@
     ).sort((left, right) => Number(right.Date_de_publication || 0) - Number(left.Date_de_publication || 0));
   }
 
+  // « @prenom.nom@… » est la forme stockée (Citations en est relue) ; à
+  // l'affichage, une citation d'agent connu devient une pastille à son nom.
+  function morceauxCommentaire(texte) {
+    const morceaux = [];
+    let curseur = 0;
+    for (const match of texte.matchAll(MENTION_TOKEN)) {
+      const agent = state.agents.get(state.agentIdByLabel.get(normalize(match[1])));
+      if (!agent) continue;
+      if (match.index > curseur) morceaux.push({ texte: texte.slice(curseur, match.index) });
+      morceaux.push({ agent });
+      curseur = match.index + match[0].length;
+    }
+    if (curseur < texte.length) morceaux.push({ texte: texte.slice(curseur) });
+    return morceaux;
+  }
+
+  function contenuCommentaire(texte) {
+    const p = make("p", "comment-content");
+    for (const { texte: brut, agent } of morceauxCommentaire(texte)) {
+      if (!agent) { p.appendChild(document.createTextNode(brut)); continue; }
+      const pastille = make("span", "mention", `@${nomAgent(agent)}`);
+      pastille.title = agent.Email;
+      p.appendChild(pastille);
+    }
+    return p;
+  }
+
   function renderCommentList(container, countElement, comments, emptyMessage) {
     container.replaceChildren();
     countElement.textContent = comments.length.toLocaleString("fr-FR");
@@ -4174,7 +4301,7 @@
     }
     for (const comment of comments) {
       const agent = state.agents.get(Number(validScalar(comment.Auteur))) || null;
-      const author = agent?.Email || "Auteur non renseigné";
+      const author = agent ? nomAgent(agent) : "Auteur non renseigné";
       const article = make("article", "comment");
       article.appendChild(commentAvatar(agent, author));
       const body = make("div", "comment-body");
@@ -4182,21 +4309,10 @@
       head.appendChild(make("strong", "", author));
       head.appendChild(make("time", "", formatDate(comment.Date_de_publication, true) || "Date non renseignée"));
       body.appendChild(head);
-      body.appendChild(make("p", "comment-content", validScalar(comment.Contenu) || "Commentaire vide"));
-      const citations = refListIds(comment.Citations).map(agentLabel).filter(Boolean);
-      if (citations.length) {
-        const chips = make("div", "citations");
-        citations.forEach(citation => chips.appendChild(make("span", "value-chip", `@${citation}`)));
-        body.appendChild(chips);
-      }
+      body.appendChild(contenuCommentaire(validScalar(comment.Contenu) || "Commentaire vide"));
       article.appendChild(body);
       container.appendChild(article);
     }
-  }
-
-  function setFormDisabled(form, disabled) {
-    form.setAttribute("aria-disabled", disabled ? "true" : "false");
-    [...form.elements].forEach(control => { control.disabled = disabled; });
   }
 
   // Les sous-actions n'ont pas d'historique propre : leurs traces sont posees
@@ -4212,7 +4328,8 @@
 
   function renderComments(action) {
     renderCommentList(elements.parentComments, elements.parentCommentCount, meaningfulComments(action.id), "Aucun commentaire sur cette action.");
-    setFormDisabled(elements.parentCommentForm, false);
+    elements.parentCommentForm.hidden = !state.edition;
+    elements.commentHelp.hidden = state.edition || !canManageActions();
   }
 
   function renderDetails(action) {
@@ -4244,7 +4361,6 @@
       elements.subactionList.replaceChildren();
       elements.parentComments.replaceChildren();
       elements.historyPanel.hidden = true;
-      setFormDisabled(elements.parentCommentForm, true);
     }
   }
 
@@ -4658,8 +4774,11 @@
         const button = make("button", "autocomplete-option");
         button.type = "button";
         button.setAttribute("role", "option");
-        button.appendChild(make("strong", "", agent.Email));
-        button.appendChild(make("small", "", [agent.Service, agent.Fonction].filter(Boolean).join(" · ")));
+        button.appendChild(agentAvatar(agent, agent.Email));
+        const texte = make("span", "mention-option");
+        texte.appendChild(make("strong", "", nomAgent(agent)));
+        texte.appendChild(make("small", "", [referenceLabel(agent.Service), agent.Fonction].filter(Boolean).join(" · ")));
+        button.appendChild(texte);
         button.addEventListener("mousedown", event => event.preventDefault());
         button.addEventListener("click", () => choose(agent));
         menu.appendChild(button);
@@ -4702,16 +4821,19 @@
     });
   }
 
-  // Édition sur place : le formulaire prend la place de la fiche. Liste, filtres
-  // et commentaires deviennent inertes jusqu'à Enregistrer ou Annuler — un clic
-  // ailleurs changerait de fiche, ou rechargerait l'iframe, et perdrait le brouillon.
+  // Édition sur place : le formulaire prend la place de la fiche. Liste et
+  // filtres deviennent inertes jusqu'à Enregistrer ou Annuler — un clic ailleurs
+  // changerait de fiche, ou rechargerait l'iframe, et perdrait le brouillon.
+  // Le commentaire ne se saisit qu'ici, et part avec l'action (submitEditor).
   function basculerEdition(actif) {
     state.edition = actif;
     elements.editForm.hidden = !actif;
     elements.detailColumn.classList.toggle("is-editing", actif);
-    for (const zone of [elements.portfolioPanel, elements.filtersPanel, elements.commentsPanel]) {
-      zone.inert = actif;
-    }
+    elements.detailColumn.classList.toggle("is-creating", actif && state.creatingAction);
+    elements.parentCommentForm.hidden = !actif;
+    elements.commentHelp.hidden = actif || !canManageActions();
+    if (!actif) elements.parentCommentForm.elements.contenu.value = "";
+    for (const zone of [elements.portfolioPanel, elements.filtersPanel]) zone.inert = actif;
   }
 
   function ouvrirEdition() {
@@ -4769,17 +4891,8 @@
     setMctSelection(fields.mct, elements.editMctTokens, refListIds(action.Elements_du_MCT_concerne));
     setAgentSelection(fields.parties_interessees, elements.editPartiesTokens, refListIds(action.Parties_interessees));
     renderResourceEditor(action);
-    const visibles = refListIds(action.Visibilite);
-    fillMultiSelect(fields.visibilite, state.services);
-    // Un service desactive depuis l'enregistrement ne figure plus dans la liste :
-    // on le rajoute, sinon l'enregistrement le supprimerait sans le dire.
-    for (const id of visibles) {
-      if (![...fields.visibilite.options].some(option => option.value === String(id))) {
-        addOption(fields.visibilite, id, `${referenceLabel(id) || `Référence #${id}`} — inactif`);
-      }
-    }
-    const selection = new Set(visibles.map(String));
-    for (const option of fields.visibilite.options) option.selected = selection.has(option.value);
+    selectionnerReferences(fields.visibilite, state.services, refListIds(action.Visibilite));
+    selectionnerReferences(fields.processus, state.processus, refListIds(action.Processus));
     [...elements.editForm.querySelectorAll("input, select, textarea")]
       .forEach(control => control.setCustomValidity(""));
     elements.editResponsableSuggestions.hidden = true;
@@ -4787,6 +4900,19 @@
     elements.editPartiesSuggestions.hidden = true;
     synchroniserCaseTerminee();
     return action;
+  }
+
+  // Une référence désactivée depuis l'enregistrement ne figure plus dans la
+  // liste : on la rajoute, sinon l'enregistrement la supprimerait sans le dire.
+  function selectionnerReferences(select, liste, ids) {
+    fillMultiSelect(select, liste);
+    for (const id of ids) {
+      if (![...select.options].some(option => option.value === String(id))) {
+        addOption(select, id, `${referenceLabel(id) || `Référence #${id}`} — inactif`);
+      }
+    }
+    const selection = new Set(ids.map(String));
+    for (const option of select.options) option.selected = selection.has(option.value);
   }
 
   function openActionCreator() {
@@ -4802,6 +4928,9 @@
     elements.editSubactionsLater.hidden = false;
     const fields = elements.editForm.elements;
     fillMultiSelect(fields.visibilite, state.services);
+    // Le document est celui du processus R3 : c'est la valeur de départ.
+    selectionnerReferences(fields.processus, state.processus,
+      state.processus.filter(row => row.label === "R3").map(row => row.id));
     setPickerSelection(fields.etiquettes, elements.editEtiquettesTokens, []);
     setResponsibleSelection(null);
     setMctSelection(fields.mct, elements.editMctTokens, []);
@@ -4939,10 +5068,11 @@
     Etiquettes: "Étiquettes",
     Elements_du_MCT_concerne: "Éléments du MCT",
     Parties_interessees: "Parties intéressées",
-    Visibilite: "Visibilité"
+    Visibilite: "Visibilité",
+    Processus: "Processus"
   };
 
-  const LISTES = ["Parties_interessees", "Visibilite", "Elements_du_MCT_concerne"];
+  const LISTES = ["Parties_interessees", "Visibilite", "Processus", "Elements_du_MCT_concerne"];
   const DATES = ["Prochaine_echeance", "Echeance_finale", "Date_de_fin"];
 
   // Ce que l'historique affiche : des libelles, pas des Row IDs.
@@ -4952,7 +5082,7 @@
     if (champ === "Responsable") return agentLabel(valeur) || "";
     if (champ === "Etiquettes") return choiceValues(valeur).join(", ");
     if (champ === "Parties_interessees") return refListIds(valeur).map(agentLabel).filter(Boolean).join(", ");
-    if (champ === "Visibilite") return refListIds(valeur).map(referenceLabel).filter(Boolean).join(", ");
+    if (champ === "Visibilite" || champ === "Processus") return refListIds(valeur).map(referenceLabel).filter(Boolean).join(", ");
     if (champ === "Elements_du_MCT_concerne") {
       return refListIds(valeur).map(id => state.mct.get(id)?.Code).filter(Boolean).join(", ");
     }
@@ -5051,7 +5181,8 @@
       Elements_du_MCT_concerne: mctRefList(fields.mct),
       Parties_interessees: agentRefList(fields.parties_interessees),
       // Vide = aucune restriction, convention retenue a l'import des plans.
-      Visibilite: ["L", ...[...fields.visibilite.selectedOptions].map(option => Number(option.value))]
+      Visibilite: ["L", ...[...fields.visibilite.selectedOptions].map(option => Number(option.value))],
+      Processus: ["L", ...[...fields.processus.selectedOptions].map(option => Number(option.value))]
     };
   }
 
@@ -5113,6 +5244,14 @@
         // les traces, ni laisser une action sans ses sous-actions.
         const sousActions = planSousActions(actionId, sousActionsDe(actionId), brouillons);
         const lot = [["UpdateRecord", "Actions", actionId, update], ...sousActions.ecritures];
+        const commentaire = elements.parentCommentForm.elements.contenu.value.trim();
+        if (commentaire) {
+          lot.push(["AddRecord", "Actions_commentaires", null, {
+            Action_concernee: actionId,
+            Contenu: commentaire,
+            Citations: ["L", ...commentCitations(commentaire)]
+          }]);
+        }
         const histo = actionHistorique([
           ...lignesHistorique(actionId, state.editingSnapshot, update),
           ...sousActions.traces
@@ -5159,47 +5298,6 @@
       state.saving = false;
       elements.saveEdit.disabled = false;
       elements.saveEdit.textContent = creating ? "Créer l’action" : "Enregistrer";
-    }
-  }
-
-  async function submitComment(event) {
-    event.preventDefault();
-    if (state.saving) return;
-    const form = event.currentTarget;
-    const actionId = state.selectedActionId;
-    if (!actionId) return;
-    if (!form.checkValidity()) {
-      form.reportValidity();
-      return;
-    }
-    const content = form.elements.contenu.value.trim();
-
-    state.saving = true;
-    const button = form.querySelector('button[type="submit"]');
-    button.disabled = true;
-    button.textContent = "Publication…";
-    try {
-      const result = await grist.docApi.applyUserActions([["AddRecord", "Actions_commentaires", null, {
-        Action_concernee: actionId,
-        Contenu: content,
-        Citations: ["L", ...commentCitations(content)]
-      }]]);
-      const returned = result?.retValues?.[0];
-      const commentId = Number(typeof returned === "object" ? returned?.id : returned);
-      form.elements.contenu.value = "";
-      await loadData();
-      const created = (state.commentsByAction.get(actionId) || []).find(comment => comment.id === commentId);
-      if (created && !validScalar(created.Auteur)) {
-        setNotice("Commentaire ajouté, mais aucun agent ne correspond à l’adresse de connexion Grist.", true);
-      } else {
-        setNotice(`Commentaire ajouté à l’action #${actionId}.`);
-      }
-    } catch (error) {
-      setNotice(`Commentaire impossible : ${error?.message || error}`, true);
-    } finally {
-      state.saving = false;
-      button.disabled = false;
-      button.textContent = "Publier";
     }
   }
 
@@ -5250,6 +5348,7 @@
       state.charges = referencesFor("Estimation charge");
       state.steeringBodies = referencesFor("Instance de pilotage");
       state.services = referencesFor("Service");
+      state.processus = referencesFor("Processus");
       state.tags = [...new Set([
         ...choicesOfColumn(columns, tables, "Actions", "Etiquettes"),
         ...state.actions.flatMap(action => choiceValues(action.Etiquettes))
@@ -5404,7 +5503,7 @@
   elements.addResource.addEventListener("click", () => addResourceEditorRow());
   elements.cancelEdit.addEventListener("click", fermerEdition);
   elements.addSubactionRow.addEventListener("click", () => ajouterLigneSousAction().champs.description.focus());
-  elements.parentCommentForm.addEventListener("submit", submitComment);
+  elements.parentCommentForm.addEventListener("submit", event => event.preventDefault());
   setupSearchAutocomplete(ACTION_SEARCH_FIELDS);
   setupResponsibleAutocomplete(elements.editResponsable, elements.editResponsableSuggestions,
     elements.editResponsableAvatar, elements.editResponsableAutocomplete);

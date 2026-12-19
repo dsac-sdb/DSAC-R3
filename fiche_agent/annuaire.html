@@ -421,6 +421,43 @@
   body.r3-shell-ready .button { min-height: 32px; padding: 5px 11px; font-weight: 600; }
   body.r3-shell-ready .count-badge { padding: 2px 7px; }
   body.r3-shell-ready .pill { min-height: 20px; padding: 2px 7px; }
+
+  /* Barre unique (maquette) : le titre de page est déjà dans le bandeau.
+     Recherche, filtres et compteurs tiennent sur une bande blanche pleine
+     largeur ; la liste devient une colonne de lignes plates. */
+  body.r3-shell-ready .dashboard-shell { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0 0 12px; }
+  body.r3-shell-ready .dashboard-shell > * { grid-column: 1 / -1; margin-inline: 12px; }
+  body.r3-shell-ready .dashboard-shell > .filters-panel { grid-column: 1; grid-row: 1; }
+  body.r3-shell-ready .dashboard-shell > .hero { grid-column: 2; grid-row: 1; }
+  body.r3-shell-ready .dashboard-shell > :is(.hero, .filters-panel) {
+    margin: 0; border: 0; border-bottom: 1px solid var(--r3-border); border-radius: 0; background: var(--r3-surface);
+  }
+  body.r3-shell-ready .hero { display: flex; align-items: flex-end; min-height: 0; padding: 10px 16px 10px 0; }
+  body.r3-shell-ready .hero-brand { display: none; }
+  body.r3-shell-ready .hero-metrics { display: flex; gap: 0; border: 1px solid var(--r3-border); }
+  body.r3-shell-ready .hero-metrics article { min-width: 0; padding: 3px 12px; border-left: 1px solid var(--r3-border); }
+  body.r3-shell-ready .hero-metrics article:first-child { border-left: 0; }
+  body.r3-shell-ready .hero-metrics span { font-size: 10px; white-space: nowrap; }
+  body.r3-shell-ready .hero-metrics strong { margin: 0; font-size: 16px; line-height: 20px; }
+  body.r3-shell-ready .filters-panel { display: flex; flex-wrap: wrap; align-items: flex-end; padding: 10px 16px; }
+  body.r3-shell-ready .filters-panel > .search-box { flex: 3 1 260px; min-width: 0; }
+  body.r3-shell-ready .filters-panel > :is(.filter-field, .plus-de-filtres) { flex: 1 1 120px; min-width: 0; }
+  body.r3-shell-ready .filters-panel > .icon-button { flex: 0 0 auto; }
+  body.r3-shell-ready .workspace { margin-top: 12px; }
+  @media (min-width: 781px) {
+    body.r3-shell-ready .workspace:not([data-mode="fiche"]) { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); }
+  }
+  body.r3-shell-ready .portfolio-panel { padding: 0; }
+  body.r3-shell-ready .portfolio-panel .panel-heading { margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--r3-border); }
+  body.r3-shell-ready .portfolio-panel .section-number { display: none; }
+  body.r3-shell-ready .portfolio-panel .panel-heading h2 { font-size: 13px; }
+  body.r3-shell-ready .action-list { gap: 0; }
+  body.r3-shell-ready .action-item { padding: 9px 14px; border: 0; border-bottom: 1px solid var(--r3-border-subtle, #e3e8ee); }
+  body.r3-shell-ready :is(.action-item, .action-header)::before { display: none; }
+  body.r3-shell-ready .action-item.selected { background: #e8eef7; box-shadow: inset 3px 0 0 var(--r3-primary); }
+  @media (max-width: 720px) {
+    body.r3-shell-ready .dashboard-shell > .hero { grid-column: 1 / -1; grid-row: auto; padding-left: 16px; }
+  }
   body.r3-shell-ready .edit-grid { gap: 10px 14px; padding: 14px 16px; }
   body.r3-shell-ready :is(.edit-field input:not([type="checkbox"], [type="radio"], [type="file"]), .edit-field select:not([multiple]), .edit-field textarea) { min-height: 32px; padding: 5px 8px; }
   body.r3-shell-ready .comment-form { margin-bottom: 12px; padding: 10px; }
@@ -452,6 +489,14 @@
   .r3-edit-bar-title small { color: var(--r3-text-muted); font-size: 12px; }
   .r3-edit-bar-actions { display: flex; gap: 6px; }
   [inert] { opacity: .55; }
+  /* Copier le lien de la fiche : icône de maillon, coche une fois copié. */
+  .lien-fiche { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+  .lien-fiche::before {
+    content: ""; width: 16px; height: 16px; background: currentColor;
+    -webkit-mask: var(--r3-icone-lien) center / contain no-repeat; mask: var(--r3-icone-lien) center / contain no-repeat;
+  }
+  .lien-fiche.is-copied::before { --r3-icone-lien: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E"); }
+  :root { --r3-icone-lien: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1'/%3E%3C/svg%3E"); }
 
   /* Pages fiches : le même habillage sert les quatre domaines. La liste est
      masquée, sa colonne ne doit pas rester réservée — l'attribut passe devant
@@ -1878,6 +1923,18 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
     return Boolean(moi?.Service) && Number(moi.Service) === Number(agent?.Service);
   }
 
+  // Miroir des règles de colonnes : service et processus sont attribués par
+  // DSAC/ANA ; encadrement, activité et courriel par DSAC/ANA ou l'encadrant du
+  // service, jamais sur sa propre fiche. Un champ verrouillé reste affiché et,
+  // inchangé, ne part pas dans l'UpdateRecord.
+  function champVerrouille(field, agent) {
+    if (!field.verrou || !agent) return false;
+    const shell = globalThis.R3AppShell;
+    if (shell?.capabilities?.annuaireTousServices) return false;
+    if (field.verrou === "rattachement") return true;
+    return Number(shell?.agentId) === Number(agent.id);
+  }
+
   function normalize(value) {
     return String(value ?? "")
       .normalize("NFD")
@@ -2079,17 +2136,20 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
     try {
       const target = await getPermalinkTarget();
       await copyTextToClipboard(recordPermalink(target, rowId));
-      button.textContent = "Lien copié ✓";
+      button.classList.add("is-copied");
       setNotice(`Lien de la fiche #${rowId} copié dans le presse-papiers.`);
-      window.setTimeout(() => { button.textContent = "Copier l’URL de la fiche"; }, 1500);
+      window.setTimeout(() => button.classList.remove("is-copied"), 1500);
     } catch (error) {
       setNotice(`Copie du lien impossible : ${error?.message || error}`, true);
     }
   }
 
   function copyRecordLinkButton(rowId) {
-    const button = make("button", "button button-secondary", "Copier l’URL de la fiche");
+    // Icône seule (dessinée par app-shell) : le libellé passe par title et aria-label.
+    const button = make("button", "icon-button lien-fiche");
     button.type = "button";
+    button.title = "Copier le lien de la fiche";
+    button.setAttribute("aria-label", button.title);
     button.addEventListener("click", () => copyRecordLink(rowId, button));
     return button;
   }
@@ -2535,6 +2595,10 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
       suggestions: () => referencesFor("Licence").flatMap(row => [row.label, reference(row.value)?.Code])
     },
     {
+      key: "Processus", query: "processus", label: "Processus", values: agent => referenceListSearchValues(agent.Processus),
+      suggestions: () => referencesFor("Processus").map(row => row.label)
+    },
+    {
       key: "Encadrement", query: "encadrement", label: "Encadrement", values: agent => referenceListSearchValues(agent.Encadrement),
       suggestions: () => referencesFor("Encadrement").flatMap(row => [row.label, reference(row.value)?.Code])
     },
@@ -2863,7 +2927,7 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
     const heading = make("div", "agent-heading");
     heading.appendChild(profilePhoto(agent, "profile-photo-header"));
     const copy = make("div");
-    copy.appendChild(make("span", "action-kicker", `AGENT · ROW ID ${agent.id}`));
+    copy.appendChild(make("span", "action-kicker", `AGENT #${agent.id}`));
     copy.appendChild(make("h2", "", displayName(agent)));
     copy.appendChild(make("div", "action-subline", validScalar(agent.Fonction)
       ? `${agent.Fonction} — ${referenceLabel(agent.Service) || "service non renseigné"}`
@@ -2897,6 +2961,7 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
     elements.detailGroups.appendChild(infoGroup("Affectation", [
       ["Courriel", linkValueNode(validScalar(agent.Email) ? `mailto:${agent.Email}` : null, agent.Email)],
       ["Service", textValueNode(referenceLabel(agent.Service))],
+      ["Processus", chipValues(refLabels(agent.Processus))],
       ["Fonction", textValueNode(agent.Fonction)],
       ["Encadrement", chipValues(refLabels(agent.Encadrement))],
       ["Statut", make("span", "", isActive(agent) ? "Actif" : "Inactif")]
@@ -3007,12 +3072,13 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
   // place « Agent actif » à droite du courriel, et les deux cases de rôle juste
   // au-dessus des champs que « Formateur / évaluateur » fait apparaître.
   const editorFields = [
-    { key: "Email", label: "Courriel", type: "text", required: true },
-    { key: "Actif", label: "Agent actif", type: "bool" },
+    { key: "Email", label: "Courriel", type: "text", required: true, verrou: "habilitant" },
+    { key: "Actif", label: "Agent actif", type: "bool", verrou: "habilitant" },
     { key: "Fonction", label: "Fonction", type: "text", span: 2 },
-    { key: "Service", label: "Service", type: "ref", options: () => referencesFor("Service"), emptyLabel: "— Aucun service —" },
-    { key: "Licence", label: "Licence", type: "ref", options: () => referencesFor("Licence"), emptyLabel: "— Aucune licence —" },
-    { key: "Encadrement", label: "Encadrement", type: "reflist", options: () => referencesFor("Encadrement") },
+    { key: "Service", label: "Service", type: "ref", options: () => referencesFor("Service"), emptyLabel: "— Aucun service —", verrou: "rattachement" },
+    { key: "Processus", label: "Processus", type: "reflist", options: () => referencesFor("Processus"), verrou: "rattachement" },
+    { key: "Licence", label: "Licence", type: "ref", options: () => referencesFor("Licence"), emptyLabel: "— Aucune licence —", span: 2 },
+    { key: "Encadrement", label: "Encadrement", type: "reflist", options: () => referencesFor("Encadrement"), verrou: "habilitant" },
     { key: "Membres_d_un_reseau", label: "Réseaux", type: "reflist", options: () => referencesFor("Réseau") },
     { key: "Correspondant_Evenements", label: "Correspondant Évènements", type: "choicelist", options: ["Titulaire", "Suppléant"] },
     { key: "Intervenant_en_formation_initiale", label: "Intervenant en formation initiale", type: "reflist", options: () => referencesFor("Formation initiale") },
@@ -3239,6 +3305,14 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
     state.editingId = agent ? agent.id : null;
     editorControls = buildEditorGrid(elements.editGrid, editorFields);
     editorSnapshot = fillEditorGrid(editorControls, agent);
+    for (const { field, control, hint } of editorControls.values()) {
+      if (!champVerrouille(field, agent)) continue;
+      control.disabled = true;
+      hint.hidden = false;
+      hint.textContent = field.verrou === "rattachement"
+        ? "Attribué par DSAC/ANA."
+        : "Modifiable par DSAC/ANA ou l’encadrement du service.";
+    }
     // ponytail : pas de photo à la création, la pièce jointe se nomme d'après un
     // Row ID qui n'existe pas encore. Elle s'ajoute ensuite par « Modifier la
     // fiche » ; à traiter ici le jour où l'aller-retour gêne.
