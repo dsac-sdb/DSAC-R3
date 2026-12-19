@@ -44,8 +44,8 @@
 <a class="r3-skip-link" href="#r3-main">Aller au contenu principal</a>
 <header id="r3-app-nav" class="r3-app-header">
   <span class="r3-app-brand" aria-label="Application DSAC R3">
-    <span class="r3-app-logo" aria-hidden="true">DSAC</span>
-    <span class="r3-app-brand-label">R3</span>
+    <span class="r3-app-logo" aria-hidden="true">🛫</span>
+    <span class="r3-app-brand-label">DSAC • R3</span>
   </span>
   <nav class="r3-nav" aria-label="Navigation principale">
     <details id="r3-nav-details" class="r3-nav-details">
@@ -110,13 +110,12 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
     align-items: center;
-    height: 64px;
-    padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
-    border-bottom: 1px solid var(--r3-border);
-    background: var(--r3-surface);
-    color: var(--r3-text);
+    height: 48px;
+    padding: 4px max(12px, env(safe-area-inset-right)) 4px max(12px, env(safe-area-inset-left));
+    border-bottom: 2px solid var(--r3-accent);
+    background: #0f468c;
+    color: #ffffff;
     font: 14px/20px var(--r3-font);
-    box-shadow: 0 1px 4px rgb(0 0 0 / .08);
   }
   .r3-app-brand {
     display: flex;
@@ -125,18 +124,8 @@
     min-width: 0;
     font-weight: 800;
   }
-  .r3-app-logo {
-    display: grid;
-    width: 44px;
-    height: 40px;
-    place-items: center;
-    border-radius: var(--r3-radius);
-    background: linear-gradient(135deg, #164194 0 68%, #ea5b0c 68% 100%);
-    color: #ffffff;
-    font-size: 10px;
-    letter-spacing: .05em;
-  }
-  .r3-app-brand-label { font-size: 16px; }
+  .r3-app-logo { font-size: 16px; line-height: 1; }
+  .r3-app-brand-label { font-size: 15px; letter-spacing: .02em; white-space: nowrap; }
   .r3-nav { justify-self: start; min-width: 0; }
   .r3-nav-details { position: relative; }
   .r3-nav-summary {
@@ -144,7 +133,7 @@
     gap: 6px;
     align-items: center;
     justify-content: center;
-    min-height: 40px;
+    min-height: 36px;
     padding: 6px 12px;
     border-radius: var(--r3-radius);
     font-weight: 600;
@@ -153,10 +142,11 @@
     cursor: pointer;
   }
   .r3-nav-summary::-webkit-details-marker { display: none; }
-  .r3-nav-summary:hover { background: var(--r3-surface-hover); }
-  .r3-nav-details[open] .r3-nav-summary { background: var(--r3-surface-hover); }
-  .r3-nav-summary:focus-visible { outline: 3px solid var(--r3-focus); outline-offset: 1px; }
-  .r3-nav-caret { flex: 0 0 auto; font-size: 11px; color: var(--r3-text-muted); }
+  .r3-nav-summary:hover { background: rgb(255 255 255 / .14); }
+  .r3-nav-details[open] .r3-nav-summary { background: rgb(255 255 255 / .14); }
+  .r3-nav-summary:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }
+  .r3-nav-caret { flex: 0 0 auto; font-size: 11px; color: rgb(255 255 255 / .8); }
+  .r3-nav-list { color: var(--r3-text); }
   .r3-nav-details[open] .r3-nav-caret { rotate: 180deg; }
   .r3-nav-list {
     position: absolute;
@@ -220,7 +210,7 @@
     font-size: 17px;
     cursor: pointer;
   }
-  .r3-bell-button:hover { background: var(--r3-surface-hover); }
+  .r3-bell-button:hover { background: rgb(255 255 255 / .14); }
   .r3-bell-button:focus-visible {
     outline: 3px solid var(--r3-focus);
     outline-offset: 1px;
@@ -303,7 +293,7 @@
   .r3-nav-diagnostic {
     position: fixed;
     z-index: 10010;
-    top: 70px;
+    top: 54px;
     right: 12px;
     max-width: min(420px, calc(100vw - 24px));
     margin: 0;
@@ -329,7 +319,7 @@
 
   body.r3-shell-ready {
     min-width: 0 !important;
-    padding-top: 64px;
+    padding-top: 48px;
     background: var(--r3-surface-soft) !important;
     color: var(--r3-text) !important;
     font: 14px/20px var(--r3-font);
@@ -400,6 +390,69 @@
     contain-intrinsic-size: auto 84px;
   }
 
+  /* Charte resserrée (maquette validée le 2026-12-19) : angles quasi droits,
+     sans ombre, densité de tableur. Les ronds — avatars, case « terminée »,
+     pastilles de cloche — ne sont pas listés et gardent leur 50 %. */
+  body.r3-shell-ready :is(.hero, .panel, .filters-panel, .action-item, .subaction-card, .subaction-row,
+    .info-group, .description-block, .comment-form, .empty-state, .notice, .button, .icon-button,
+    input:not([type="checkbox"], [type="radio"]), select, textarea, .token-input, .token-input-token,
+    .autocomplete-menu, .autocomplete-option, .value-chip, .pill, .count-badge, .file-row, .dropzone,
+    .photo-editor, dialog, .multi-filter-option, .history-entry, .r3-nav-summary, .r3-nav-list,
+    .subaction-card::before, .subaction-row::before) { border-radius: 2px; }
+  body.r3-shell-ready :is(.hero, .panel, .filters-panel, .action-item, .button, dialog) { box-shadow: none; }
+  body.r3-shell-ready .dashboard-shell { padding: 10px 12px; }
+  body.r3-shell-ready .hero { min-height: 44px; padding: 6px 12px; }
+  body.r3-shell-ready .hero-copy h1 { font-size: 18px; line-height: 24px; }
+  body.r3-shell-ready .filters-panel { gap: 8px; margin-top: 8px; padding: 8px 10px; }
+  body.r3-shell-ready :is(.filter-field input, .filter-field select, .multi-filter summary) { height: 32px; min-height: 32px; }
+  body.r3-shell-ready .icon-button { width: 32px; height: 32px; }
+  body.r3-shell-ready :is(.workspace, .detail-column) { gap: 10px; }
+  body.r3-shell-ready .workspace { margin-top: 10px; }
+  body.r3-shell-ready .panel-heading { margin-bottom: 10px; }
+  body.r3-shell-ready .panel-heading h2 { font-size: 15px; letter-spacing: 0; }
+  body.r3-shell-ready .section-number { font-size: 9px; letter-spacing: .08em; }
+  body.r3-shell-ready :is(.subactions-panel, .comments-panel, .history-panel, .portfolio-panel) { padding: 12px 14px; }
+  body.r3-shell-ready .action-list { gap: 4px; }
+  body.r3-shell-ready .action-item { gap: 5px; padding: 8px 10px 8px 12px; }
+  body.r3-shell-ready .action-groups { gap: 8px; padding: 12px 14px; }
+  body.r3-shell-ready .info-group { padding: 10px 12px; }
+  body.r3-shell-ready .description-block { margin: 0 14px 14px; padding: 10px 14px; border-left-width: 3px; }
+  body.r3-shell-ready .subaction-row { gap: 10px; padding: 6px 10px 6px 12px; }
+  body.r3-shell-ready .button { min-height: 32px; padding: 5px 11px; font-weight: 600; }
+  body.r3-shell-ready .count-badge { padding: 2px 7px; }
+  body.r3-shell-ready .pill { min-height: 20px; padding: 2px 7px; }
+  body.r3-shell-ready .edit-grid { gap: 10px 14px; padding: 14px 16px; }
+  body.r3-shell-ready :is(.edit-field input:not([type="checkbox"], [type="radio"], [type="file"]), .edit-field select:not([multiple]), .edit-field textarea) { min-height: 32px; padding: 5px 8px; }
+  body.r3-shell-ready .comment-form { margin-bottom: 12px; padding: 10px; }
+  /* En-tête de fiche commun aux quatre domaines : titre à 20 px, fond uni. */
+  body.r3-shell-ready .action-header { gap: 12px; padding: 14px 16px 12px 20px; background: var(--r3-surface); }
+  body.r3-shell-ready .action-header::before { width: 4px; }
+  body.r3-shell-ready .action-header h2 { margin: 2px 0 6px; font-size: 20px; line-height: 1.25; letter-spacing: 0; }
+  body.r3-shell-ready .action-kicker { font-size: 10px; letter-spacing: .08em; }
+
+  /* Édition sur place, commune aux quatre domaines : le formulaire prend la
+     place de la fiche en lecture dans la colonne de détail, sa barre
+     Annuler / Enregistrer reste collée sous le bandeau pendant le défilement,
+     et la liste devient inerte (attribut inert) jusqu'à la sortie. */
+  .r3-edit-bar {
+    position: sticky;
+    z-index: 5;
+    top: 48px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 2px solid var(--r3-primary);
+    background: var(--r3-surface);
+  }
+  .r3-edit-bar-title { display: grid; min-width: 0; }
+  .r3-edit-bar-title strong { font-size: 15px; }
+  .r3-edit-bar-title small { color: var(--r3-text-muted); font-size: 12px; }
+  .r3-edit-bar-actions { display: flex; gap: 6px; }
+  [inert] { opacity: .55; }
+
   /* Pages fiches : le même habillage sert les quatre domaines. La liste est
      masquée, sa colonne ne doit pas rester réservée — l'attribut passe devant
      les `.workspace` des gabarits, qui n'ajoutent aucune spécificité. */
@@ -432,11 +485,10 @@
     .r3-app-header {
       grid-template-columns: auto minmax(0, 1fr) auto;
       gap: 4px;
-      height: 56px;
-      padding-block: 6px;
+      height: 48px;
+      padding-block: 4px;
     }
-    body.r3-shell-ready { padding-top: 56px; }
-    .r3-app-logo { width: 40px; height: 36px; }
+    body.r3-shell-ready { padding-top: 48px; }
     .r3-app-brand-label,
     .r3-nav-current,
     .r3-open-grist-label { display: none; }
@@ -446,7 +498,6 @@
   }
   @media (max-width: 420px) {
     .r3-app-header { padding-inline: 6px; }
-    .r3-app-logo { width: 36px; }
     .r3-nav-link,
     .r3-open-grist { min-width: 34px; padding-inline: 4px; }
   }
@@ -582,13 +633,42 @@
     </aside>
 
     <section class="detail-column" aria-live="polite">
-      <article class="action-overview panel">
+      <article id="detail-overview" class="action-overview panel">
         <div id="detail-header"></div>
         <div id="detail-groups" class="action-groups"></div>
         <section id="description-block" class="description-block"></section>
       </article>
 
-      <section class="panel subactions-panel" aria-labelledby="related-title">
+      <form id="edit-form" class="panel inline-editor" novalidate hidden>
+        <div class="r3-edit-bar">
+          <div class="r3-edit-bar-title"><strong id="edit-dialog-title">Modifier</strong><small>Modification en cours — enregistrez ou annulez pour revenir à la fiche.</small></div>
+          <div class="r3-edit-bar-actions">
+            <button id="cancel-edit" class="button button-secondary" type="button">Annuler</button>
+            <button id="save-edit" class="button button-primary" type="submit">Enregistrer</button>
+          </div>
+        </div>
+
+        <section id="photo-editor" class="photo-editor" aria-labelledby="photo-editor-title">
+          <div class="profile-photo profile-photo-editor">
+            <img id="photo-preview" alt="Aperçu de la photo de profil" hidden />
+            <span id="photo-preview-initials" aria-hidden="true">—</span>
+          </div>
+          <div class="photo-editor-copy">
+            <strong id="photo-editor-title">Photo de profil</strong>
+            <p>JPEG, PNG ou WebP, 10 Mo maximum. L’image est recadrée au centre, convertie en JPEG et réduite à 256 × 256 px.</p>
+            <div class="photo-editor-actions">
+              <label class="button button-secondary button-compact" for="photo-file">Choisir une image</label>
+              <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+              <button id="photo-remove" class="button button-secondary button-compact" type="button">Retirer la photo</button>
+            </div>
+            <small id="photo-info" role="status"></small>
+          </div>
+        </section>
+
+        <div id="edit-grid" class="edit-grid"></div>
+      </form>
+
+      <section id="related-panel" class="panel subactions-panel" aria-labelledby="related-title">
         <div class="panel-heading">
           <div>
             <span class="section-number">PORTEFEUILLE</span>
@@ -619,42 +699,6 @@
       </section>
     </section>
   </div>
-
-  <dialog id="edit-dialog" class="edit-dialog" aria-labelledby="edit-dialog-title">
-    <form id="edit-form" method="dialog" novalidate>
-      <header class="dialog-header">
-        <div>
-          <span id="edit-dialog-kicker" class="section-number">MODIFICATION</span>
-          <h2 id="edit-dialog-title">Modifier</h2>
-        </div>
-        <button id="close-edit" class="dialog-close" type="button" aria-label="Fermer">×</button>
-      </header>
-
-      <section id="photo-editor" class="photo-editor" aria-labelledby="photo-editor-title">
-        <div class="profile-photo profile-photo-editor">
-          <img id="photo-preview" alt="Aperçu de la photo de profil" hidden />
-          <span id="photo-preview-initials" aria-hidden="true">—</span>
-        </div>
-        <div class="photo-editor-copy">
-          <strong id="photo-editor-title">Photo de profil</strong>
-          <p>JPEG, PNG ou WebP, 10 Mo maximum. L’image est recadrée au centre, convertie en JPEG et réduite à 256 × 256 px.</p>
-          <div class="photo-editor-actions">
-            <label class="button button-secondary button-compact" for="photo-file">Choisir une image</label>
-            <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" hidden />
-            <button id="photo-remove" class="button button-secondary button-compact" type="button">Retirer la photo</button>
-          </div>
-          <small id="photo-info" role="status"></small>
-        </div>
-      </section>
-
-      <div id="edit-grid" class="edit-grid"></div>
-
-      <footer class="dialog-actions">
-        <button id="cancel-edit" class="button button-secondary" type="button">Annuler</button>
-        <button id="save-edit" class="button button-primary" type="submit">Enregistrer</button>
-      </footer>
-    </form>
-  </dialog>
 </main>
 
 <style>
@@ -709,7 +753,7 @@
     gap: 28px;
     overflow: hidden;
     padding: 26px 30px;
-    border-radius: 16px;
+    border-radius: 2px;
     border-bottom: 4px solid var(--orange);
     background: linear-gradient(120deg, #0F468C 0%, #0c3568 62%, #4971A6 130%);
     color: #ffffff;
@@ -735,7 +779,7 @@
     height: 66px;
     place-items: center;
     padding: 7px;
-    border-radius: 13px;
+    border-radius: 2px;
     background: #ffffff;
     box-shadow: 0 4px 14px rgba(12, 53, 104, 0.28);
   }
@@ -761,7 +805,7 @@
     grid-template-columns: repeat(4, 1fr);
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.24);
-    border-radius: 11px;
+    border-radius: 2px;
     background: rgba(255, 255, 255, 0.1);
     backdrop-filter: blur(6px);
   }
@@ -781,7 +825,7 @@
     margin-top: 14px;
     padding: 13px;
     border: 1px solid var(--blue-line);
-    border-radius: 12px;
+    border-radius: 2px;
     background: #ffffff;
     box-shadow: 0 3px 12px rgba(20, 36, 58, 0.07);
   }
@@ -794,7 +838,7 @@
     align-items: center;
     padding: 0 11px;
     border: 1px solid #9aa8b6;
-    border-radius: 7px;
+    border-radius: 2px;
   }
 
   .search-box:focus-within,
@@ -832,7 +876,7 @@
     overflow: auto;
     padding: 14px 16px;
     border: 1px solid var(--blue-line);
-    border-radius: 9px;
+    border-radius: 2px;
     background: #ffffff;
     box-shadow: 0 10px 28px rgba(20, 36, 58, .2);
     color: var(--ink);
@@ -853,7 +897,7 @@
     overflow: auto;
     padding: 5px;
     border: 1px solid #9aa8b6;
-    border-radius: 8px;
+    border-radius: 2px;
     background: #ffffff;
     box-shadow: 0 8px 24px rgba(20, 36, 58, .18);
   }
@@ -863,7 +907,7 @@
     gap: 2px;
     padding: 8px 10px;
     border: 0;
-    border-radius: 5px;
+    border-radius: 2px;
     background: transparent;
     color: var(--ink);
     text-align: left;
@@ -887,7 +931,7 @@
   .filter-field { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1 1 140px; gap: 5px; min-width: 0; }
   .filter-field span { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
   .filter-field input,
-  .filter-field select { width: 100%; height: 42px; padding: 0 9px; border: 1px solid #9aa8b6; border-radius: 7px; outline: 0; background: #ffffff; }
+  .filter-field select { width: 100%; height: 42px; padding: 0 9px; border: 1px solid #9aa8b6; border-radius: 2px; outline: 0; background: #ffffff; }
   .multi-filter details { position: relative; width: 100%; min-width: 0; max-width: 100%; }
   .multi-filter summary {
     display: flex;
@@ -899,7 +943,7 @@
     overflow: hidden;
     padding: 0 30px 0 9px;
     border: 1px solid #9aa8b6;
-    border-radius: 7px;
+    border-radius: 2px;
     background: #ffffff;
     cursor: pointer;
     list-style: none;
@@ -921,11 +965,11 @@
     gap: 2px;
     padding: 6px;
     border: 1px solid #9aa8b6;
-    border-radius: 8px;
+    border-radius: 2px;
     background: #ffffff;
     box-shadow: 0 8px 24px rgba(20, 36, 58, .18);
   }
-  .multi-filter-option { display: flex; gap: 7px; align-items: center; padding: 6px; border-radius: 5px; font-size: 10px; }
+  .multi-filter-option { display: flex; gap: 7px; align-items: center; padding: 6px; border-radius: 2px; font-size: 10px; }
   .multi-filter-option:hover { background: var(--blue-soft); }
   .multi-filter-option input { width: 16px; height: 16px; padding: 0; accent-color: var(--blue); }
 
@@ -936,7 +980,7 @@
     height: 42px;
     place-items: center;
     border: 1px solid var(--blue);
-    border-radius: 7px;
+    border-radius: 2px;
     background: #ffffff;
     color: var(--blue);
     cursor: pointer;
@@ -945,7 +989,7 @@
   .icon-button:disabled { cursor: wait; opacity: 0.6; }
   .icon-button svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
-  .notice { margin-top: 14px; padding: 13px 15px; border-left: 5px solid var(--blue); border-radius: 5px; background: #ffffff; font-size: 12px; }
+  .notice { margin-top: 14px; padding: 13px 15px; border-left: 5px solid var(--blue); border-radius: 2px; background: #ffffff; font-size: 12px; }
   .notice.error { border-left-color: var(--red); background: var(--red-soft); color: #8c0a02; }
 
   .workspace {
@@ -956,11 +1000,11 @@
     margin-top: 14px;
   }
 
-  .panel { border: 1px solid var(--blue-line); border-radius: 13px; background: #ffffff; box-shadow: 0 3px 12px rgba(20, 36, 58, 0.06); }
+  .panel { border: 1px solid var(--blue-line); border-radius: 2px; background: #ffffff; box-shadow: 0 3px 12px rgba(20, 36, 58, 0.06); }
   .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
   .panel-heading h2 { margin: 3px 0 0; font-size: 19px; letter-spacing: -0.02em; }
   .section-number { color: var(--blue); }
-  .count-badge { min-width: 28px; padding: 5px 8px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); font-size: 11px; text-align: center; }
+  .count-badge { min-width: 28px; padding: 5px 8px; border-radius: 2px; background: var(--blue-soft); color: var(--blue); font-size: 11px; text-align: center; }
   .panel-heading-actions { display: flex; align-items: center; gap: 9px; }
   .sticky-heading .panel-heading-actions { flex-direction: column; align-items: flex-end; gap: 7px; }
   .related-toggle { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
@@ -977,7 +1021,7 @@
     overflow: hidden;
     padding: 13px 13px 12px 16px;
     border: 1px solid transparent;
-    border-radius: 9px;
+    border-radius: 2px;
     background: #f6f8fb;
     color: var(--ink);
     text-align: left;
@@ -1028,14 +1072,14 @@
   .action-subline { color: var(--muted); font-size: 11px; }
   .badge-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
   .header-actions { display: grid; justify-items: end; gap: 10px; }
-  .pill { display: inline-flex; align-items: center; min-height: 26px; padding: 4px 9px; border-radius: 999px; background: var(--blue-soft); color: #2c4a70; font-size: 10px; font-weight: 750; }
+  .pill { display: inline-flex; align-items: center; min-height: 26px; padding: 4px 9px; border-radius: 2px; background: var(--blue-soft); color: #2c4a70; font-size: 10px; font-weight: 750; }
   .pill-status { background: color-mix(in srgb, var(--status-color, var(--blue)) 14%, white); color: var(--status-color, var(--blue)); }
   .pill-important { background: var(--red-soft); color: #b60d03; }
   .pill-moyen { background: var(--yellow-soft); color: var(--yellow-ink); }
   .pill-faible { background: var(--green-soft); color: var(--green-ink); }
 
   .action-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 18px; }
-  .info-group { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: #fafbfd; }
+  .info-group { padding: 16px; border: 1px solid var(--line); border-radius: 2px; background: #fafbfd; }
   .info-group h3 { margin: 0 0 13px; color: var(--blue); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
   .info-list { display: grid; gap: 10px; margin: 0; }
   .info-row { display: grid; grid-template-columns: minmax(105px, 0.65fr) minmax(0, 1.35fr); gap: 10px; align-items: baseline; }
@@ -1043,25 +1087,25 @@
   .info-row dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: 11px; font-weight: 650; }
   .muted-value { color: var(--grey); font-weight: 400; }
   .value-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-  .value-chip { padding: 3px 7px; border-radius: 5px; background: var(--blue-soft); color: var(--blue); font-size: 9px; font-weight: 700; }
+  .value-chip { padding: 3px 7px; border-radius: 2px; background: var(--blue-soft); color: var(--blue); font-size: 9px; font-weight: 700; }
   .value-link { color: var(--blue); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 
-  .description-block { margin: 0 18px 18px; padding: 17px 19px; border-left: 5px solid var(--blue); border-radius: 7px; background: var(--blue-soft); }
+  .description-block { margin: 0 18px 18px; padding: 17px 19px; border-left: 5px solid var(--blue); border-radius: 2px; background: var(--blue-soft); }
   .description-block h3 { margin: 0 0 7px; color: var(--blue); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
   .description-block p { margin: 0; white-space: pre-wrap; color: #1e3350; font-size: 12px; line-height: 1.55; }
 
   .subactions-panel { padding: 19px; }
   .subaction-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .subaction-card { position: relative; display: grid; gap: 9px; padding: 15px; border: 1px solid var(--line); border-radius: 10px; background: #fafbfd; }
-  .subaction-card::before { position: absolute; inset: 0 auto 0 0; width: 4px; border-radius: 10px 0 0 10px; background: var(--status-color, var(--grey)); content: ""; }
+  .subaction-card { position: relative; display: grid; gap: 9px; padding: 15px; border: 1px solid var(--line); border-radius: 2px; background: #fafbfd; }
+  .subaction-card::before { position: absolute; inset: 0 auto 0 0; width: 4px; border-radius: 2px 0 0 2px; background: var(--status-color, var(--grey)); content: ""; }
   .subaction-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .subaction-card h3 { margin: 0; font-size: 13px; line-height: 1.35; }
   .subaction-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--muted); font-size: 10px; }
   .subaction-description { margin: 0; color: #3a3a3a; font-size: 10px; line-height: 1.45; }
 
-  .empty-state { padding: 28px 16px; border: 1px dashed var(--blue-line); border-radius: 9px; color: var(--muted); text-align: center; font-size: 11px; }
+  .empty-state { padding: 28px 16px; border: 1px dashed var(--blue-line); border-radius: 2px; color: var(--muted); text-align: center; font-size: 11px; }
 
-  .button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border: 1px solid transparent; border-radius: 7px; font-weight: 750; text-decoration: none; cursor: pointer; }
+  .button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 6px; padding: 8px 13px; border: 1px solid transparent; border-radius: 2px; font-weight: 750; text-decoration: none; cursor: pointer; }
   .button:disabled { cursor: wait; opacity: .6; }
   .button-primary { background: var(--blue); color: #ffffff; }
   .button-primary:hover:not(:disabled) { background: var(--blue-hover); }
@@ -1069,12 +1113,10 @@
   .button-secondary:hover:not(:disabled) { background: var(--blue-soft); }
   .button-compact { min-height: 30px; padding: 5px 10px; font-size: 11px; }
 
-  .edit-dialog { width: min(820px, calc(100vw - 28px)); max-height: calc(100vh - 28px); padding: 0; overflow: auto; border: 0; border-radius: 15px; color: var(--ink); box-shadow: 0 22px 70px rgba(0, 0, 0, .3); }
-  .edit-dialog::backdrop { background: rgba(12, 53, 104, .55); backdrop-filter: blur(2px); }
-  .dialog-header { position: sticky; z-index: 5; top: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 21px 24px; border-bottom: 1px solid var(--line); background: #ffffff; }
-  .dialog-header h2 { margin: 4px 0 0; font-size: 24px; }
-  .dialog-close { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--blue-soft); color: var(--blue); font-size: 24px; cursor: pointer; }
-  .photo-editor { display: flex; gap: 17px; align-items: center; margin: 20px 24px 0; padding: 15px; border: 1px solid var(--line); border-radius: 10px; background: #fafbfd; }
+  /* Le bandeau fixe de l'enveloppe fait 48 px : sans marge, scrollIntoView
+     glisserait le haut du formulaire dessous. */
+  .inline-editor { scroll-margin-top: 56px; }
+  .photo-editor { display: flex; gap: 17px; align-items: center; margin: 20px 24px 0; padding: 15px; border: 1px solid var(--line); border-radius: 2px; background: #fafbfd; }
   .profile-photo-editor { width: 86px; height: 86px; font-size: 22px; }
   .photo-editor-copy { display: grid; flex: 1; gap: 6px; }
   .photo-editor-copy > strong { color: var(--blue); font-size: 12px; }
@@ -1090,7 +1132,7 @@
   .edit-field b { color: var(--red); }
   .edit-field input,
   .edit-field select,
-  .edit-field textarea { width: 100%; min-height: 41px; padding: 9px 10px; border: 1px solid #9aa8b6; border-radius: 7px; outline: 0; background: #ffffff; }
+  .edit-field textarea { width: 100%; min-height: 41px; padding: 9px 10px; border: 1px solid #9aa8b6; border-radius: 2px; outline: 0; background: #ffffff; }
   .edit-field textarea { min-height: 90px; resize: vertical; line-height: 1.45; }
   .edit-field select[multiple] { min-height: 104px; padding: 4px; }
   .edit-field input[type="checkbox"] { width: 22px; min-height: 22px; height: 22px; justify-self: start; accent-color: var(--blue); }
@@ -1098,7 +1140,6 @@
   .edit-field select:focus,
   .edit-field textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(15, 70, 140, .15); }
   .edit-field small { color: #b83a0b; font-size: 9px; }
-  .dialog-actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 9px; padding: 16px 24px; border-top: 1px solid var(--line); background: #ffffff; }
 
   @media (max-width: 1150px) {
     .hero { grid-template-columns: 1fr; }
@@ -1120,7 +1161,6 @@
     .header-actions { justify-items: start; }
     .edit-grid { grid-template-columns: 1fr; padding: 18px; }
     .span-2 { grid-column: auto; }
-    .dialog-actions { padding: 14px 18px; }
   }
 </style>
 
@@ -1731,6 +1771,8 @@
 
   const elements = {
     workspace: document.getElementById("workspace"),
+    filtersPanel: document.getElementById("filters-panel"),
+    portfolioPanel: document.getElementById("portfolio-panel"),
     notice: document.getElementById("notice"),
     total: document.getElementById("metric-total"),
     services: document.getElementById("metric-services"),
@@ -1756,20 +1798,19 @@
     addAgent: document.getElementById("add-agent-button"),
     agentList: document.getElementById("action-list"),
     emptyAgents: document.getElementById("empty-actions"),
+    overview: document.getElementById("detail-overview"),
     detailHeader: document.getElementById("detail-header"),
     detailGroups: document.getElementById("detail-groups"),
     description: document.getElementById("description-block"),
+    relatedPanel: document.getElementById("related-panel"),
     relatedCount: document.getElementById("related-count"),
     relatedActiveOnly: document.getElementById("related-active-only"),
     relatedList: document.getElementById("related-list"),
     emptyRelated: document.getElementById("empty-related"),
-    editDialog: document.getElementById("edit-dialog"),
     photoEditor: document.getElementById("photo-editor"),
     editForm: document.getElementById("edit-form"),
     editGrid: document.getElementById("edit-grid"),
-    editKicker: document.getElementById("edit-dialog-kicker"),
     editTitle: document.getElementById("edit-dialog-title"),
-    closeEdit: document.getElementById("close-edit"),
     cancelEdit: document.getElementById("cancel-edit"),
     saveEdit: document.getElementById("save-edit"),
     photoFile: document.getElementById("photo-file"),
@@ -1794,6 +1835,9 @@
     photoGeneration: 0,
     selectedId: null,
     editingId: null,
+    // Vrai tant que le formulaire sur place est ouvert ; editingId seul ne
+    // suffit pas, il vaut aussi null pour une création.
+    edition: false,
     requestedId: null,
     epingleId: null,
     cursorSyncId: null,
@@ -2736,6 +2780,10 @@
       return;
     }
     state.requestedId = rowId;
+    // Pendant l'édition, la demande attend fermerEdition : changer d'agent sous
+    // le formulaire mêlerait la fiche éditée et celle sélectionnée (la photo
+    // se rattache à state.selectedId).
+    if (state.edition) return;
     if (state.agents.length && state.initialized && appliquerAgentDemande()) renderDirectory();
   }
 
@@ -2793,8 +2841,16 @@
     }
   }
 
+  // Bouton « Modifier la fiche » de l'en-tête courant, cible du focus à la
+  // sortie de l'édition. Chaque rendu le recrée.
+  let boutonModifier = null;
+
   function renderHeader(agent) {
     const container = elements.detailHeader;
+    // Un rendu de l'en-tête (rechargement après enregistrement, capacités
+    // reçues) ne doit pas faire perdre le focus au bouton qu'il remplace.
+    const reprendreFocus = Boolean(boutonModifier) && document.activeElement === boutonModifier;
+    boutonModifier = null;
     container.replaceChildren();
     container.className = "action-header";
     container.style.setProperty("--status-color", statusColor(agent));
@@ -2825,8 +2881,10 @@
       edit.type = "button";
       edit.addEventListener("click", () => openEditor(agent));
       controls.appendChild(edit);
+      boutonModifier = edit;
     }
     container.appendChild(controls);
+    if (reprendreFocus) boutonModifier?.focus();
   }
 
   function renderGroups(agent) {
@@ -2903,6 +2961,18 @@
   }
 
   function renderDirectory() {
+    // Pendant l'édition, la sélection est figée et la fiche en lecture masquée :
+    // un rendu ne doit ni changer d'agent ni la réafficher, et ne touche jamais
+    // au brouillon (edit-grid). Seuls les panneaux restés visibles sous le
+    // formulaire suivent les données ; fermerEdition rejoue le reste.
+    if (state.edition) {
+      const edite = state.agents.find(candidate => candidate.id === state.editingId);
+      if (edite) {
+        renderRelatedActions(edite);
+        renderHistory(edite);
+      }
+      return;
+    }
     const agents = filteredAgents();
     if (!agents.some(agent => agent.id === state.selectedId)) {
       // Sur la page fiche, se rabattre sur le premier agent afficherait une
@@ -2912,6 +2982,7 @@
     renderAgentList(agents);
     const agent = state.agents.find(candidate => candidate.id === state.selectedId);
     if (!agent) {
+      boutonModifier = null;
       elements.detailHeader.replaceChildren();
       elements.detailGroups.replaceChildren();
       elements.description.replaceChildren();
@@ -3123,10 +3194,39 @@
     return ["L", attachmentId];
   }
 
-  function closeEditor() {
+  // Édition sur place : le formulaire prend la place de la fiche en lecture, et
+  // tout ce qui changerait d'agent devient inerte jusqu'à Annuler ou
+  // Enregistrer. Le bouton d'ajout vit dans le panneau liste et hérite de son
+  // inertie : le marquer aussi doublerait l'opacité que [inert] lui applique.
+  function ouvrirEdition(creation) {
+    state.edition = true;
+    elements.overview.hidden = true;
+    // Une création ne concerne pas l'agent sélectionné : ses actions et son
+    // historique n'ont rien à faire sous le formulaire vide.
+    elements.relatedPanel.hidden = creation;
+    if (creation) elements.historyPanel.hidden = true;
+    elements.portfolioPanel.inert = true;
+    elements.filtersPanel.inert = true;
+    elements.editForm.hidden = false;
+    elements.editForm.scrollIntoView({ block: "start" });
+    editorControls.get(editorFields[0].key).control.focus({ preventScroll: true });
+  }
+
+  function fermerEdition() {
+    const creation = state.editingId === null;
     state.photoGeneration += 1;
     clearPhotoPreviewUrl();
-    elements.editDialog.close();
+    state.edition = false;
+    elements.editForm.hidden = true;
+    elements.overview.hidden = false;
+    elements.relatedPanel.hidden = false;
+    elements.portfolioPanel.inert = false;
+    elements.filtersPanel.inert = false;
+    // La sélection demandée par Grist pendant l'édition s'applique maintenant ;
+    // le rendu rétablit aussi l'historique masqué par une création.
+    appliquerAgentDemande();
+    renderDirectory();
+    (creation ? elements.addAgent : boutonModifier)?.focus();
   }
 
   // agent null : on ouvre le même formulaire pour une création.
@@ -3143,11 +3243,10 @@
     if (!agent) editorControls.get("Actif").control.checked = true;
     syncTrainerFields();
     editorControls.get("Formateur_Evaluateur").control.addEventListener("change", syncTrainerFields);
-    elements.editKicker.textContent = agent ? `AGENT · ROW ID ${agent.id}` : "NOUVEL AGENT";
-    elements.editTitle.textContent = agent ? displayName(agent) : "Ajouter un agent";
+    elements.editTitle.textContent = agent ? `Modifier — ${displayName(agent)}` : "Ajouter un agent";
     elements.saveEdit.disabled = false;
     elements.saveEdit.textContent = agent ? "Enregistrer" : "Créer l’agent";
-    elements.editDialog.showModal();
+    ouvrirEdition(!agent);
   }
 
   // Ce que l'historique affiche : des libellés, pas des Row IDs.
@@ -3230,7 +3329,7 @@
     }
     const photoChanged = Boolean(state.pendingPhoto || state.removePhoto);
     if (!creating && !Object.keys(update).length && !photoChanged) {
-      closeEditor();
+      fermerEdition();
       setNotice("Aucune modification à enregistrer.");
       return;
     }
@@ -3265,7 +3364,7 @@
         await grist.docApi.applyUserActions(lot);
       }
       const trace = creating ? await tracer(savedId, null, update) : "";
-      closeEditor();
+      fermerEdition();
       await loadData();
       setNotice((creating ? `Agent #${savedId} créé.` : `Agent #${savedId} mis à jour.`) + trace);
     } catch (error) {
@@ -3316,7 +3415,9 @@
 
       renderFilterOptions();
       renderMetrics();
-      appliquerAgentDemande(state.initialized);
+      // Un chargement qui aboutit pendant l'édition laisse la demande à
+      // fermerEdition, comme selectionnerDepuisGrist.
+      if (!state.edition) appliquerAgentDemande(state.initialized);
       renderDirectory();
       state.initialized = true;
       elements.workspace.hidden = false;
@@ -3448,8 +3549,7 @@
   elements.editForm.addEventListener("submit", submitEditor);
   elements.photoFile.addEventListener("change", event => selectProfilePhoto(event.currentTarget.files?.[0]));
   elements.photoRemove.addEventListener("click", removeProfilePhoto);
-  elements.closeEdit.addEventListener("click", closeEditor);
-  elements.cancelEdit.addEventListener("click", closeEditor);
+  elements.cancelEdit.addEventListener("click", fermerEdition);
   setupSearchAutocomplete(AGENT_SEARCH_FIELDS);
   setupDismissibleDetails(document);
   setupSearchHelpPositioning(document, window);

@@ -44,8 +44,8 @@
 <a class="r3-skip-link" href="#r3-main">Aller au contenu principal</a>
 <header id="r3-app-nav" class="r3-app-header">
   <span class="r3-app-brand" aria-label="Application DSAC R3">
-    <span class="r3-app-logo" aria-hidden="true">DSAC</span>
-    <span class="r3-app-brand-label">R3</span>
+    <span class="r3-app-logo" aria-hidden="true">🛫</span>
+    <span class="r3-app-brand-label">DSAC • R3</span>
   </span>
   <nav class="r3-nav" aria-label="Navigation principale">
     <details id="r3-nav-details" class="r3-nav-details">
@@ -110,13 +110,12 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
     align-items: center;
-    height: 64px;
-    padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
-    border-bottom: 1px solid var(--r3-border);
-    background: var(--r3-surface);
-    color: var(--r3-text);
+    height: 48px;
+    padding: 4px max(12px, env(safe-area-inset-right)) 4px max(12px, env(safe-area-inset-left));
+    border-bottom: 2px solid var(--r3-accent);
+    background: #0f468c;
+    color: #ffffff;
     font: 14px/20px var(--r3-font);
-    box-shadow: 0 1px 4px rgb(0 0 0 / .08);
   }
   .r3-app-brand {
     display: flex;
@@ -125,18 +124,8 @@
     min-width: 0;
     font-weight: 800;
   }
-  .r3-app-logo {
-    display: grid;
-    width: 44px;
-    height: 40px;
-    place-items: center;
-    border-radius: var(--r3-radius);
-    background: linear-gradient(135deg, #164194 0 68%, #ea5b0c 68% 100%);
-    color: #ffffff;
-    font-size: 10px;
-    letter-spacing: .05em;
-  }
-  .r3-app-brand-label { font-size: 16px; }
+  .r3-app-logo { font-size: 16px; line-height: 1; }
+  .r3-app-brand-label { font-size: 15px; letter-spacing: .02em; white-space: nowrap; }
   .r3-nav { justify-self: start; min-width: 0; }
   .r3-nav-details { position: relative; }
   .r3-nav-summary {
@@ -144,7 +133,7 @@
     gap: 6px;
     align-items: center;
     justify-content: center;
-    min-height: 40px;
+    min-height: 36px;
     padding: 6px 12px;
     border-radius: var(--r3-radius);
     font-weight: 600;
@@ -153,10 +142,11 @@
     cursor: pointer;
   }
   .r3-nav-summary::-webkit-details-marker { display: none; }
-  .r3-nav-summary:hover { background: var(--r3-surface-hover); }
-  .r3-nav-details[open] .r3-nav-summary { background: var(--r3-surface-hover); }
-  .r3-nav-summary:focus-visible { outline: 3px solid var(--r3-focus); outline-offset: 1px; }
-  .r3-nav-caret { flex: 0 0 auto; font-size: 11px; color: var(--r3-text-muted); }
+  .r3-nav-summary:hover { background: rgb(255 255 255 / .14); }
+  .r3-nav-details[open] .r3-nav-summary { background: rgb(255 255 255 / .14); }
+  .r3-nav-summary:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }
+  .r3-nav-caret { flex: 0 0 auto; font-size: 11px; color: rgb(255 255 255 / .8); }
+  .r3-nav-list { color: var(--r3-text); }
   .r3-nav-details[open] .r3-nav-caret { rotate: 180deg; }
   .r3-nav-list {
     position: absolute;
@@ -220,7 +210,7 @@
     font-size: 17px;
     cursor: pointer;
   }
-  .r3-bell-button:hover { background: var(--r3-surface-hover); }
+  .r3-bell-button:hover { background: rgb(255 255 255 / .14); }
   .r3-bell-button:focus-visible {
     outline: 3px solid var(--r3-focus);
     outline-offset: 1px;
@@ -303,7 +293,7 @@
   .r3-nav-diagnostic {
     position: fixed;
     z-index: 10010;
-    top: 70px;
+    top: 54px;
     right: 12px;
     max-width: min(420px, calc(100vw - 24px));
     margin: 0;
@@ -329,7 +319,7 @@
 
   body.r3-shell-ready {
     min-width: 0 !important;
-    padding-top: 64px;
+    padding-top: 48px;
     background: var(--r3-surface-soft) !important;
     color: var(--r3-text) !important;
     font: 14px/20px var(--r3-font);
@@ -400,6 +390,69 @@
     contain-intrinsic-size: auto 84px;
   }
 
+  /* Charte resserrée (maquette validée le 2026-12-19) : angles quasi droits,
+     sans ombre, densité de tableur. Les ronds — avatars, case « terminée »,
+     pastilles de cloche — ne sont pas listés et gardent leur 50 %. */
+  body.r3-shell-ready :is(.hero, .panel, .filters-panel, .action-item, .subaction-card, .subaction-row,
+    .info-group, .description-block, .comment-form, .empty-state, .notice, .button, .icon-button,
+    input:not([type="checkbox"], [type="radio"]), select, textarea, .token-input, .token-input-token,
+    .autocomplete-menu, .autocomplete-option, .value-chip, .pill, .count-badge, .file-row, .dropzone,
+    .photo-editor, dialog, .multi-filter-option, .history-entry, .r3-nav-summary, .r3-nav-list,
+    .subaction-card::before, .subaction-row::before) { border-radius: 2px; }
+  body.r3-shell-ready :is(.hero, .panel, .filters-panel, .action-item, .button, dialog) { box-shadow: none; }
+  body.r3-shell-ready .dashboard-shell { padding: 10px 12px; }
+  body.r3-shell-ready .hero { min-height: 44px; padding: 6px 12px; }
+  body.r3-shell-ready .hero-copy h1 { font-size: 18px; line-height: 24px; }
+  body.r3-shell-ready .filters-panel { gap: 8px; margin-top: 8px; padding: 8px 10px; }
+  body.r3-shell-ready :is(.filter-field input, .filter-field select, .multi-filter summary) { height: 32px; min-height: 32px; }
+  body.r3-shell-ready .icon-button { width: 32px; height: 32px; }
+  body.r3-shell-ready :is(.workspace, .detail-column) { gap: 10px; }
+  body.r3-shell-ready .workspace { margin-top: 10px; }
+  body.r3-shell-ready .panel-heading { margin-bottom: 10px; }
+  body.r3-shell-ready .panel-heading h2 { font-size: 15px; letter-spacing: 0; }
+  body.r3-shell-ready .section-number { font-size: 9px; letter-spacing: .08em; }
+  body.r3-shell-ready :is(.subactions-panel, .comments-panel, .history-panel, .portfolio-panel) { padding: 12px 14px; }
+  body.r3-shell-ready .action-list { gap: 4px; }
+  body.r3-shell-ready .action-item { gap: 5px; padding: 8px 10px 8px 12px; }
+  body.r3-shell-ready .action-groups { gap: 8px; padding: 12px 14px; }
+  body.r3-shell-ready .info-group { padding: 10px 12px; }
+  body.r3-shell-ready .description-block { margin: 0 14px 14px; padding: 10px 14px; border-left-width: 3px; }
+  body.r3-shell-ready .subaction-row { gap: 10px; padding: 6px 10px 6px 12px; }
+  body.r3-shell-ready .button { min-height: 32px; padding: 5px 11px; font-weight: 600; }
+  body.r3-shell-ready .count-badge { padding: 2px 7px; }
+  body.r3-shell-ready .pill { min-height: 20px; padding: 2px 7px; }
+  body.r3-shell-ready .edit-grid { gap: 10px 14px; padding: 14px 16px; }
+  body.r3-shell-ready :is(.edit-field input:not([type="checkbox"], [type="radio"], [type="file"]), .edit-field select:not([multiple]), .edit-field textarea) { min-height: 32px; padding: 5px 8px; }
+  body.r3-shell-ready .comment-form { margin-bottom: 12px; padding: 10px; }
+  /* En-tête de fiche commun aux quatre domaines : titre à 20 px, fond uni. */
+  body.r3-shell-ready .action-header { gap: 12px; padding: 14px 16px 12px 20px; background: var(--r3-surface); }
+  body.r3-shell-ready .action-header::before { width: 4px; }
+  body.r3-shell-ready .action-header h2 { margin: 2px 0 6px; font-size: 20px; line-height: 1.25; letter-spacing: 0; }
+  body.r3-shell-ready .action-kicker { font-size: 10px; letter-spacing: .08em; }
+
+  /* Édition sur place, commune aux quatre domaines : le formulaire prend la
+     place de la fiche en lecture dans la colonne de détail, sa barre
+     Annuler / Enregistrer reste collée sous le bandeau pendant le défilement,
+     et la liste devient inerte (attribut inert) jusqu'à la sortie. */
+  .r3-edit-bar {
+    position: sticky;
+    z-index: 5;
+    top: 48px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 2px solid var(--r3-primary);
+    background: var(--r3-surface);
+  }
+  .r3-edit-bar-title { display: grid; min-width: 0; }
+  .r3-edit-bar-title strong { font-size: 15px; }
+  .r3-edit-bar-title small { color: var(--r3-text-muted); font-size: 12px; }
+  .r3-edit-bar-actions { display: flex; gap: 6px; }
+  [inert] { opacity: .55; }
+
   /* Pages fiches : le même habillage sert les quatre domaines. La liste est
      masquée, sa colonne ne doit pas rester réservée — l'attribut passe devant
      les `.workspace` des gabarits, qui n'ajoutent aucune spécificité. */
@@ -432,11 +485,10 @@
     .r3-app-header {
       grid-template-columns: auto minmax(0, 1fr) auto;
       gap: 4px;
-      height: 56px;
-      padding-block: 6px;
+      height: 48px;
+      padding-block: 4px;
     }
-    body.r3-shell-ready { padding-top: 56px; }
-    .r3-app-logo { width: 40px; height: 36px; }
+    body.r3-shell-ready { padding-top: 48px; }
     .r3-app-brand-label,
     .r3-nav-current,
     .r3-open-grist-label { display: none; }
@@ -446,7 +498,6 @@
   }
   @media (max-width: 420px) {
     .r3-app-header { padding-inline: 6px; }
-    .r3-app-logo { width: 36px; }
     .r3-nav-link,
     .r3-open-grist { min-width: 34px; padding-inline: 4px; }
   }

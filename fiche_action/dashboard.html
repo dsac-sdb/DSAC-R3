@@ -44,8 +44,8 @@
 <a class="r3-skip-link" href="#r3-main">Aller au contenu principal</a>
 <header id="r3-app-nav" class="r3-app-header">
   <span class="r3-app-brand" aria-label="Application DSAC R3">
-    <span class="r3-app-logo" aria-hidden="true">DSAC</span>
-    <span class="r3-app-brand-label">R3</span>
+    <span class="r3-app-logo" aria-hidden="true">🛫</span>
+    <span class="r3-app-brand-label">DSAC • R3</span>
   </span>
   <nav class="r3-nav" aria-label="Navigation principale">
     <details id="r3-nav-details" class="r3-nav-details">
@@ -110,13 +110,12 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
     align-items: center;
-    height: 64px;
-    padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
-    border-bottom: 1px solid var(--r3-border);
-    background: var(--r3-surface);
-    color: var(--r3-text);
+    height: 48px;
+    padding: 4px max(12px, env(safe-area-inset-right)) 4px max(12px, env(safe-area-inset-left));
+    border-bottom: 2px solid var(--r3-accent);
+    background: #0f468c;
+    color: #ffffff;
     font: 14px/20px var(--r3-font);
-    box-shadow: 0 1px 4px rgb(0 0 0 / .08);
   }
   .r3-app-brand {
     display: flex;
@@ -125,18 +124,8 @@
     min-width: 0;
     font-weight: 800;
   }
-  .r3-app-logo {
-    display: grid;
-    width: 44px;
-    height: 40px;
-    place-items: center;
-    border-radius: var(--r3-radius);
-    background: linear-gradient(135deg, #164194 0 68%, #ea5b0c 68% 100%);
-    color: #ffffff;
-    font-size: 10px;
-    letter-spacing: .05em;
-  }
-  .r3-app-brand-label { font-size: 16px; }
+  .r3-app-logo { font-size: 16px; line-height: 1; }
+  .r3-app-brand-label { font-size: 15px; letter-spacing: .02em; white-space: nowrap; }
   .r3-nav { justify-self: start; min-width: 0; }
   .r3-nav-details { position: relative; }
   .r3-nav-summary {
@@ -144,7 +133,7 @@
     gap: 6px;
     align-items: center;
     justify-content: center;
-    min-height: 40px;
+    min-height: 36px;
     padding: 6px 12px;
     border-radius: var(--r3-radius);
     font-weight: 600;
@@ -153,10 +142,11 @@
     cursor: pointer;
   }
   .r3-nav-summary::-webkit-details-marker { display: none; }
-  .r3-nav-summary:hover { background: var(--r3-surface-hover); }
-  .r3-nav-details[open] .r3-nav-summary { background: var(--r3-surface-hover); }
-  .r3-nav-summary:focus-visible { outline: 3px solid var(--r3-focus); outline-offset: 1px; }
-  .r3-nav-caret { flex: 0 0 auto; font-size: 11px; color: var(--r3-text-muted); }
+  .r3-nav-summary:hover { background: rgb(255 255 255 / .14); }
+  .r3-nav-details[open] .r3-nav-summary { background: rgb(255 255 255 / .14); }
+  .r3-nav-summary:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }
+  .r3-nav-caret { flex: 0 0 auto; font-size: 11px; color: rgb(255 255 255 / .8); }
+  .r3-nav-list { color: var(--r3-text); }
   .r3-nav-details[open] .r3-nav-caret { rotate: 180deg; }
   .r3-nav-list {
     position: absolute;
@@ -220,7 +210,7 @@
     font-size: 17px;
     cursor: pointer;
   }
-  .r3-bell-button:hover { background: var(--r3-surface-hover); }
+  .r3-bell-button:hover { background: rgb(255 255 255 / .14); }
   .r3-bell-button:focus-visible {
     outline: 3px solid var(--r3-focus);
     outline-offset: 1px;
@@ -303,7 +293,7 @@
   .r3-nav-diagnostic {
     position: fixed;
     z-index: 10010;
-    top: 70px;
+    top: 54px;
     right: 12px;
     max-width: min(420px, calc(100vw - 24px));
     margin: 0;
@@ -329,7 +319,7 @@
 
   body.r3-shell-ready {
     min-width: 0 !important;
-    padding-top: 64px;
+    padding-top: 48px;
     background: var(--r3-surface-soft) !important;
     color: var(--r3-text) !important;
     font: 14px/20px var(--r3-font);
@@ -400,6 +390,69 @@
     contain-intrinsic-size: auto 84px;
   }
 
+  /* Charte resserrée (maquette validée le 2026-12-19) : angles quasi droits,
+     sans ombre, densité de tableur. Les ronds — avatars, case « terminée »,
+     pastilles de cloche — ne sont pas listés et gardent leur 50 %. */
+  body.r3-shell-ready :is(.hero, .panel, .filters-panel, .action-item, .subaction-card, .subaction-row,
+    .info-group, .description-block, .comment-form, .empty-state, .notice, .button, .icon-button,
+    input:not([type="checkbox"], [type="radio"]), select, textarea, .token-input, .token-input-token,
+    .autocomplete-menu, .autocomplete-option, .value-chip, .pill, .count-badge, .file-row, .dropzone,
+    .photo-editor, dialog, .multi-filter-option, .history-entry, .r3-nav-summary, .r3-nav-list,
+    .subaction-card::before, .subaction-row::before) { border-radius: 2px; }
+  body.r3-shell-ready :is(.hero, .panel, .filters-panel, .action-item, .button, dialog) { box-shadow: none; }
+  body.r3-shell-ready .dashboard-shell { padding: 10px 12px; }
+  body.r3-shell-ready .hero { min-height: 44px; padding: 6px 12px; }
+  body.r3-shell-ready .hero-copy h1 { font-size: 18px; line-height: 24px; }
+  body.r3-shell-ready .filters-panel { gap: 8px; margin-top: 8px; padding: 8px 10px; }
+  body.r3-shell-ready :is(.filter-field input, .filter-field select, .multi-filter summary) { height: 32px; min-height: 32px; }
+  body.r3-shell-ready .icon-button { width: 32px; height: 32px; }
+  body.r3-shell-ready :is(.workspace, .detail-column) { gap: 10px; }
+  body.r3-shell-ready .workspace { margin-top: 10px; }
+  body.r3-shell-ready .panel-heading { margin-bottom: 10px; }
+  body.r3-shell-ready .panel-heading h2 { font-size: 15px; letter-spacing: 0; }
+  body.r3-shell-ready .section-number { font-size: 9px; letter-spacing: .08em; }
+  body.r3-shell-ready :is(.subactions-panel, .comments-panel, .history-panel, .portfolio-panel) { padding: 12px 14px; }
+  body.r3-shell-ready .action-list { gap: 4px; }
+  body.r3-shell-ready .action-item { gap: 5px; padding: 8px 10px 8px 12px; }
+  body.r3-shell-ready .action-groups { gap: 8px; padding: 12px 14px; }
+  body.r3-shell-ready .info-group { padding: 10px 12px; }
+  body.r3-shell-ready .description-block { margin: 0 14px 14px; padding: 10px 14px; border-left-width: 3px; }
+  body.r3-shell-ready .subaction-row { gap: 10px; padding: 6px 10px 6px 12px; }
+  body.r3-shell-ready .button { min-height: 32px; padding: 5px 11px; font-weight: 600; }
+  body.r3-shell-ready .count-badge { padding: 2px 7px; }
+  body.r3-shell-ready .pill { min-height: 20px; padding: 2px 7px; }
+  body.r3-shell-ready .edit-grid { gap: 10px 14px; padding: 14px 16px; }
+  body.r3-shell-ready :is(.edit-field input:not([type="checkbox"], [type="radio"], [type="file"]), .edit-field select:not([multiple]), .edit-field textarea) { min-height: 32px; padding: 5px 8px; }
+  body.r3-shell-ready .comment-form { margin-bottom: 12px; padding: 10px; }
+  /* En-tête de fiche commun aux quatre domaines : titre à 20 px, fond uni. */
+  body.r3-shell-ready .action-header { gap: 12px; padding: 14px 16px 12px 20px; background: var(--r3-surface); }
+  body.r3-shell-ready .action-header::before { width: 4px; }
+  body.r3-shell-ready .action-header h2 { margin: 2px 0 6px; font-size: 20px; line-height: 1.25; letter-spacing: 0; }
+  body.r3-shell-ready .action-kicker { font-size: 10px; letter-spacing: .08em; }
+
+  /* Édition sur place, commune aux quatre domaines : le formulaire prend la
+     place de la fiche en lecture dans la colonne de détail, sa barre
+     Annuler / Enregistrer reste collée sous le bandeau pendant le défilement,
+     et la liste devient inerte (attribut inert) jusqu'à la sortie. */
+  .r3-edit-bar {
+    position: sticky;
+    z-index: 5;
+    top: 48px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 2px solid var(--r3-primary);
+    background: var(--r3-surface);
+  }
+  .r3-edit-bar-title { display: grid; min-width: 0; }
+  .r3-edit-bar-title strong { font-size: 15px; }
+  .r3-edit-bar-title small { color: var(--r3-text-muted); font-size: 12px; }
+  .r3-edit-bar-actions { display: flex; gap: 6px; }
+  [inert] { opacity: .55; }
+
   /* Pages fiches : le même habillage sert les quatre domaines. La liste est
      masquée, sa colonne ne doit pas rester réservée — l'attribut passe devant
      les `.workspace` des gabarits, qui n'ajoutent aucune spécificité. */
@@ -432,11 +485,10 @@
     .r3-app-header {
       grid-template-columns: auto minmax(0, 1fr) auto;
       gap: 4px;
-      height: 56px;
-      padding-block: 6px;
+      height: 48px;
+      padding-block: 4px;
     }
-    body.r3-shell-ready { padding-top: 56px; }
-    .r3-app-logo { width: 40px; height: 36px; }
+    body.r3-shell-ready { padding-top: 48px; }
     .r3-app-brand-label,
     .r3-nav-current,
     .r3-open-grist-label { display: none; }
@@ -446,7 +498,6 @@
   }
   @media (max-width: 420px) {
     .r3-app-header { padding-inline: 6px; }
-    .r3-app-logo { width: 36px; }
     .r3-nav-link,
     .r3-open-grist { min-width: 34px; padding-inline: 4px; }
   }
@@ -592,38 +643,181 @@
       <div id="empty-actions" class="empty-state" hidden>Aucune action ne correspond aux filtres.</div>
     </aside>
 
-    <section class="detail-column" aria-live="polite">
-      <article class="action-overview panel">
+    <section id="detail-column" class="detail-column" aria-live="polite">
+      <article id="action-overview" class="action-overview panel">
         <div id="action-header"></div>
-        <div id="action-groups" class="action-groups"></div>
-        <section id="description-block" class="description-block"></section>
+        <div id="action-facts" class="action-facts"></div>
       </article>
 
-      <section class="panel subactions-panel" aria-labelledby="subactions-title">
-        <div class="panel-heading">
-          <div>
-            <span class="section-number">EXÉCUTION</span>
-            <h2 id="subactions-title">Sous-actions</h2>
+      <!-- Édition sur place : le formulaire prend la place de la fiche, dans la
+           même disposition. Sous-actions et pièces jointes partent avec l'action. -->
+      <form id="edit-form" class="panel inline-editor" novalidate hidden>
+        <div class="r3-edit-bar">
+          <div class="r3-edit-bar-title">
+            <strong id="edit-dialog-title">Modifier l’action</strong>
+            <small id="edit-dialog-kicker">Modification en cours — enregistrez ou annulez pour revenir à la fiche.</small>
           </div>
-          <div class="panel-heading-actions">
-            <strong id="subaction-count" class="count-badge" title="Ouvertes / total">0</strong>
-            <button id="add-subaction-button" class="button button-secondary" type="button" data-r3-capability="gestionActions">
-              <span aria-hidden="true">＋</span> Ajouter une sous-action
-            </button>
+          <div class="r3-edit-bar-actions">
+            <button id="cancel-edit" class="button button-secondary" type="button">Annuler</button>
+            <button id="save-edit" class="button button-primary" type="submit">Enregistrer</button>
           </div>
         </div>
-        <div id="subaction-list" class="subaction-list"></div>
-        <div id="empty-subactions" class="empty-state" hidden>Aucune sous-action.</div>
-      </section>
 
-      <article class="panel comments-panel" aria-label="Commentaires">
-        <div class="panel-heading">
-          <div>
-            <span class="section-number">ÉCHANGES</span>
-            <h2>Commentaires de l’action</h2>
+        <div class="edit-entete">
+          <div class="edit-field">
+            <label for="edit-titre">Titre <b>*</b></label>
+            <div class="edit-titre-row">
+              <label class="check-terminee" title="Marquer l’action comme terminée">
+                <input id="edit-terminee" name="terminee" type="checkbox" aria-label="Action terminée" />
+                <span aria-hidden="true"></span>
+              </label>
+              <input id="edit-titre" name="titre" type="text" maxlength="500" required />
+            </div>
           </div>
-          <strong id="parent-comment-count" class="count-badge">0</strong>
+        <div class="edit-field">
+          <label for="edit-etiquettes">Étiquettes</label>
+          <div class="autocomplete token-input">
+            <div id="edit-etiquettes-tokens" class="token-input-values" aria-live="polite"></div>
+            <input id="edit-etiquettes" name="etiquettes" type="text" autocomplete="off"
+              aria-autocomplete="list" aria-controls="edit-etiquettes-suggestions"
+              placeholder="Ajouter une étiquette…" />
+            <div id="edit-etiquettes-suggestions" class="autocomplete-menu" role="listbox" hidden></div>
+          </div>
+          <small>La liste reprend les étiquettes déjà utilisées sur les actions.</small>
         </div>
+        </div>
+
+        <div class="edit-faits">
+          <label class="edit-field">
+            <span>Avancement</span>
+            <select name="avancement"></select>
+          </label>
+          <label class="edit-field">
+            <span>Priorité</span>
+            <select name="priorite">
+              <option value="">— Non définie —</option>
+              <option value="Important">Important</option>
+              <option value="Moyen">Moyen</option>
+              <option value="Faible">Faible</option>
+            </select>
+          </label>
+        <div class="edit-field">
+          <label for="edit-responsable">Responsable</label>
+          <div id="edit-responsable-autocomplete" class="autocomplete agent-single-input">
+            <div id="edit-responsable-avatar" class="agent-selected-avatar" hidden></div>
+            <input id="edit-responsable" name="responsable" type="text" autocomplete="off"
+              aria-autocomplete="list" aria-controls="edit-responsable-suggestions"
+              placeholder="Rechercher dans l’annuaire…" />
+            <div id="edit-responsable-suggestions" class="autocomplete-menu" role="listbox" hidden></div>
+          </div>
+          <small>Choisissez une personne proposée par l’annuaire.</small>
+        </div>
+          <label class="edit-field">
+            <span>Prochaine échéance</span>
+            <input name="prochaine_echeance" type="date" />
+          </label>
+          <label class="edit-field">
+            <span>Échéance finale</span>
+            <input name="echeance_finale" type="date" />
+          </label>
+        </div>
+
+        <div class="fiche-corps">
+          <div class="fiche-principale">
+            <label class="edit-field">
+              <span>Description</span>
+              <textarea name="description" rows="5"></textarea>
+            </label>
+        <div class="edit-field resource-editor">
+          <div class="resource-editor-heading">
+            <div>
+              <span>Pièces jointes</span>
+              <small>Liens HTTP(S) vers des documents externes ; aucun fichier n’est téléversé dans Grist.</small>
+            </div>
+            <button id="add-resource" class="button button-secondary" type="button">Ajouter un lien</button>
+          </div>
+          <div id="edit-resources" class="resource-edit-list" aria-live="polite"></div>
+        </div>
+            <div id="edit-subactions-block" class="edit-field subaction-editor">
+              <div class="resource-editor-heading">
+                <div>
+                  <span>Sous-actions</span>
+                  <small>Enregistrées avec l’action, en un seul lot.</small>
+                </div>
+                <button id="add-subaction-row" class="button button-secondary" type="button">Ajouter une sous-action</button>
+              </div>
+              <table class="subaction-table">
+                <thead><tr><th scope="col">Description</th><th scope="col">Responsable</th><th scope="col">Échéance</th><th scope="col">Statut</th><th scope="col"><span class="r3-visually-hidden">Retirer</span></th></tr></thead>
+                <tbody id="edit-subactions"></tbody>
+              </table>
+            </div>
+            <p id="edit-subactions-later" class="volet-aide" hidden>Les sous-actions s’ajoutent une fois l’action créée.</p>
+          </div>
+          <div class="fiche-proprietes">
+        <label class="edit-field">
+          <span>Visibilité</span>
+          <select name="visibilite" multiple size="5"></select>
+          <small>Aucune sélection : visible par tous les services. Ctrl (⌘ sur Mac) pour en choisir plusieurs.</small>
+        </label>
+          <label class="edit-field">
+            <span>Instance de pilotage</span>
+            <select name="instance_pilotage"></select>
+          </label>
+          <label class="edit-field">
+            <span>Estimation de charge</span>
+            <select name="charge"></select>
+          </label>
+        <div class="edit-field">
+          <label for="edit-parties-interessees">Parties intéressées</label>
+          <div class="autocomplete token-input">
+            <div id="edit-parties-interessees-tokens" class="token-input-values" aria-live="polite"></div>
+            <input id="edit-parties-interessees" name="parties_interessees" type="text" autocomplete="off"
+              aria-autocomplete="list" aria-controls="edit-parties-interessees-suggestions"
+              placeholder="Ajouter une personne de l’annuaire…" />
+            <div id="edit-parties-interessees-suggestions" class="autocomplete-menu" role="listbox" hidden></div>
+          </div>
+          <small>Chaque personne sélectionnée apparaît dans une bulle ; vous pouvez ensuite en ajouter une autre.</small>
+        </div>        <div class="edit-field">
+          <label for="edit-mct">Éléments du MCT concernés</label>
+          <div class="autocomplete token-input">
+            <div id="edit-mct-tokens" class="token-input-values" aria-live="polite"></div>
+            <input id="edit-mct" name="mct" type="text" autocomplete="off"
+              aria-autocomplete="list" aria-controls="edit-mct-suggestions"
+              placeholder="Ajouter un élément du MCT…" />
+            <div id="edit-mct-suggestions" class="autocomplete-menu" role="listbox" hidden></div>
+          </div>
+          <small>Chaque élément sélectionné apparaît dans une bulle ; vous pouvez ensuite en ajouter un autre.</small>
+        </div>
+          </div>
+        </div>
+      </form>
+
+      <div id="fiche-corps" class="fiche-corps">
+        <div class="fiche-principale">
+          <section id="description-block" class="description-block panel"></section>
+
+          <details id="resources-panel" class="panel fiche-volet" open>
+            <summary><h2>Pièces jointes</h2><strong id="resource-count" class="count-badge">0</strong></summary>
+            <div id="resource-list" class="fiche-volet-corps"></div>
+          </details>
+
+          <details id="subactions-panel" class="panel subactions-panel fiche-volet" open>
+            <summary>
+              <h2 id="subactions-title">Sous-actions</h2>
+              <span id="subaction-summary" class="volet-resume"></span>
+              <span id="subaction-progress-track" class="subaction-progress" aria-hidden="true"><span id="subaction-progress"></span></span>
+              <strong id="subaction-count" class="count-badge" title="Ouvertes / total">0</strong>
+            </summary>
+            <div class="fiche-volet-corps">
+              <div id="subaction-list" class="subaction-list"></div>
+              <div id="empty-subactions" class="empty-state" hidden>Aucune sous-action.</div>
+              <p id="subaction-help" class="volet-aide" hidden>Pour ajouter ou modifier une sous-action, passez l’action en modification.</p>
+            </div>
+          </details>
+
+          <details id="comments-panel" class="panel comments-panel fiche-volet" open>
+            <summary><h2>Commentaires</h2><strong id="parent-comment-count" class="count-badge">0</strong></summary>
+            <div class="fiche-volet-corps">
         <form id="parent-comment-form" class="comment-form">
           <label>
             <span>Nouveau commentaire</span>
@@ -636,191 +830,22 @@
           <button class="button button-primary" type="submit">Publier</button>
         </form>
         <div id="parent-comments" class="comments-list"></div>
-      </article>
+            </div>
+          </details>
 
-      <section id="history-panel" class="panel history-panel" aria-labelledby="history-title" hidden>
-        <div class="panel-heading">
-          <div>
-            <span class="section-number">HISTORIQUE</span>
-            <h2 id="history-title">Historique de l’action</h2>
-          </div>
-          <div class="panel-heading-actions">
-            <strong id="history-count" class="count-badge">0</strong>
-          </div>
+          <details id="history-panel" class="panel history-panel fiche-volet" hidden>
+            <summary><h2 id="history-title">Historique</h2><strong id="history-count" class="count-badge">0</strong></summary>
+            <div id="history-list" class="history-list"></div>
+          </details>
         </div>
-        <div id="history-list" class="history-list"></div>
-      </section>
+
+        <aside class="fiche-proprietes panel" aria-labelledby="proprietes-title">
+          <h2 id="proprietes-title">Propriétés</h2>
+          <dl id="action-groups" class="info-list"></dl>
+        </aside>
+      </div>
     </section>
   </div>
-
-  <dialog id="edit-dialog" class="edit-dialog" aria-labelledby="edit-dialog-title">
-    <form id="edit-form" method="dialog" novalidate>
-      <header class="dialog-header">
-        <div>
-          <span id="edit-dialog-kicker" class="section-number">MODIFICATION</span>
-          <h2 id="edit-dialog-title">Modifier l’action</h2>
-        </div>
-        <button id="close-edit" class="dialog-close" type="button" aria-label="Fermer">×</button>
-      </header>
-
-      <div class="edit-grid">
-        <div class="edit-field span-2">
-          <label for="edit-titre">Titre <b>*</b></label>
-          <div class="edit-titre-row">
-            <label class="check-terminee" title="Marquer l’action comme terminée">
-              <input id="edit-terminee" name="terminee" type="checkbox" aria-label="Action terminée" />
-              <span aria-hidden="true"></span>
-            </label>
-            <input id="edit-titre" name="titre" type="text" maxlength="500" required />
-          </div>
-        </div>
-        <label class="edit-field span-2">
-          <span>Description</span>
-          <textarea name="description" rows="4"></textarea>
-        </label>
-        <label class="edit-field">
-          <span>Avancement</span>
-          <select name="avancement"></select>
-        </label>
-        <div class="edit-field">
-          <label for="edit-responsable">Responsable</label>
-          <div id="edit-responsable-autocomplete" class="autocomplete agent-single-input">
-            <div id="edit-responsable-avatar" class="agent-selected-avatar" hidden></div>
-            <input id="edit-responsable" name="responsable" type="text" autocomplete="off"
-              aria-autocomplete="list" aria-controls="edit-responsable-suggestions"
-              placeholder="Rechercher dans l’annuaire…" />
-            <div id="edit-responsable-suggestions" class="autocomplete-menu" role="listbox" hidden></div>
-          </div>
-          <small>Choisissez une personne proposée par l’annuaire.</small>
-        </div>
-        <label class="edit-field">
-          <span>Priorité</span>
-          <select name="priorite">
-            <option value="">— Non définie —</option>
-            <option value="Important">Important</option>
-            <option value="Moyen">Moyen</option>
-            <option value="Faible">Faible</option>
-          </select>
-        </label>
-        <label class="edit-field">
-          <span>Estimation de charge</span>
-          <select name="charge"></select>
-        </label>
-        <label class="edit-field span-2">
-          <span>Instance de pilotage</span>
-          <select name="instance_pilotage"></select>
-        </label>
-        <label class="edit-field">
-          <span>Prochaine échéance</span>
-          <input name="prochaine_echeance" type="date" />
-        </label>
-        <label class="edit-field">
-          <span>Échéance finale</span>
-          <input name="echeance_finale" type="date" />
-        </label>
-        <div class="edit-field span-2">
-          <label for="edit-mct">Éléments du MCT concernés</label>
-          <div class="autocomplete token-input">
-            <div id="edit-mct-tokens" class="token-input-values" aria-live="polite"></div>
-            <input id="edit-mct" name="mct" type="text" autocomplete="off"
-              aria-autocomplete="list" aria-controls="edit-mct-suggestions"
-              placeholder="Ajouter un élément du MCT…" />
-            <div id="edit-mct-suggestions" class="autocomplete-menu" role="listbox" hidden></div>
-          </div>
-          <small>Chaque élément sélectionné apparaît dans une bulle ; vous pouvez ensuite en ajouter un autre.</small>
-        </div>
-        <div class="edit-field span-2">
-          <label for="edit-parties-interessees">Parties intéressées</label>
-          <div class="autocomplete token-input">
-            <div id="edit-parties-interessees-tokens" class="token-input-values" aria-live="polite"></div>
-            <input id="edit-parties-interessees" name="parties_interessees" type="text" autocomplete="off"
-              aria-autocomplete="list" aria-controls="edit-parties-interessees-suggestions"
-              placeholder="Ajouter une personne de l’annuaire…" />
-            <div id="edit-parties-interessees-suggestions" class="autocomplete-menu" role="listbox" hidden></div>
-          </div>
-          <small>Chaque personne sélectionnée apparaît dans une bulle ; vous pouvez ensuite en ajouter une autre.</small>
-        </div>
-        <div class="edit-field span-2">
-          <label for="edit-etiquettes">Étiquettes</label>
-          <div class="autocomplete token-input">
-            <div id="edit-etiquettes-tokens" class="token-input-values" aria-live="polite"></div>
-            <input id="edit-etiquettes" name="etiquettes" type="text" autocomplete="off"
-              aria-autocomplete="list" aria-controls="edit-etiquettes-suggestions"
-              placeholder="Ajouter une étiquette…" />
-            <div id="edit-etiquettes-suggestions" class="autocomplete-menu" role="listbox" hidden></div>
-          </div>
-          <small>La liste reprend les étiquettes déjà utilisées sur les actions.</small>
-        </div>
-        <label class="edit-field span-2">
-          <span>Visibilité</span>
-          <select name="visibilite" multiple size="6"></select>
-          <small>Aucune sélection : visible par tous les services. Ctrl (⌘ sur Mac) pour en choisir plusieurs.</small>
-        </label>
-        <div class="edit-field span-2 resource-editor">
-          <div class="resource-editor-heading">
-            <div>
-              <span>Pièces jointes</span>
-              <small>Liens HTTP(S) vers des documents externes ; aucun fichier n’est téléversé dans Grist.</small>
-            </div>
-            <button id="add-resource" class="button button-secondary" type="button">Ajouter un lien</button>
-          </div>
-          <div id="edit-resources" class="resource-edit-list" aria-live="polite"></div>
-        </div>
-      </div>
-
-      <footer class="dialog-actions">
-        <button id="cancel-edit" class="button button-secondary" type="button">Annuler</button>
-        <button id="save-edit" class="button button-primary" type="submit">Enregistrer</button>
-      </footer>
-    </form>
-  </dialog>
-
-  <dialog id="subaction-dialog" class="edit-dialog subaction-dialog" aria-labelledby="subaction-dialog-title">
-    <form id="subaction-form" method="dialog" novalidate>
-      <header class="dialog-header">
-        <div>
-          <span id="subaction-dialog-kicker" class="section-number">SOUS-ACTION</span>
-          <h2 id="subaction-dialog-title">Ajouter une sous-action</h2>
-        </div>
-        <button id="close-subaction" class="dialog-close" type="button" aria-label="Fermer">×</button>
-      </header>
-
-      <div class="edit-grid">
-        <label class="edit-field span-2">
-          <span>Description <b>*</b></span>
-          <input name="description" type="text" maxlength="500" required placeholder="Ce qu’il y a à faire, en une ligne" />
-        </label>
-        <div class="edit-field span-2">
-          <label for="subaction-responsable">Responsable</label>
-          <div id="subaction-responsable-autocomplete" class="autocomplete agent-single-input">
-            <div id="subaction-responsable-avatar" class="agent-selected-avatar" hidden></div>
-            <input id="subaction-responsable" name="responsable" type="text" autocomplete="off"
-              aria-autocomplete="list" aria-controls="subaction-responsable-suggestions"
-              placeholder="Rechercher dans l’annuaire…" />
-            <div id="subaction-responsable-suggestions" class="autocomplete-menu" role="listbox" hidden></div>
-          </div>
-        </div>
-        <label class="edit-field">
-          <span>Statut</span>
-          <select name="statut">
-            <option value="Ouvert">Ouvert</option>
-            <option value="Clos">Clos</option>
-            <option value="Abandonné">Abandonné</option>
-          </select>
-        </label>
-        <label class="edit-field">
-          <span>Échéance</span>
-          <input name="echeance" type="date" />
-        </label>
-      </div>
-
-      <footer class="dialog-actions">
-        <button id="delete-subaction" class="button button-danger" type="button" hidden>Supprimer</button>
-        <button id="cancel-subaction" class="button button-secondary" type="button">Annuler</button>
-        <button id="save-subaction" class="button button-primary" type="submit">Enregistrer</button>
-      </footer>
-    </form>
-  </dialog>
 
   <dialog id="cascade-dialog" class="mini-dialog" aria-labelledby="cascade-message">
     <form method="dialog">
@@ -1243,7 +1268,6 @@
   .subaction-deadline { color: var(--muted); font-size: 10px; white-space: nowrap; }
   .subaction-deadline.is-overdue { color: #b60d03; font-weight: 750; }
   .button-small { min-height: 30px; padding: 4px 9px; font-size: 10px; }
-  .subaction-dialog { width: min(640px, calc(100vw - 28px)); }
   .button-danger { border-color: #d8aaa7; background: #ffffff; color: var(--red); }
   .button-danger:hover:not(:disabled) { background: var(--red-soft); }
   .dialog-actions .button-danger { margin-right: auto; }
@@ -1277,11 +1301,7 @@
   .button-secondary { border-color: var(--blue); background: #ffffff; color: var(--blue); }
   .button-secondary:hover:not(:disabled) { background: var(--blue-soft); }
 
-  .edit-dialog { width: min(820px, calc(100vw - 28px)); max-height: calc(100vh - 28px); padding: 0; overflow: auto; border: 0; border-radius: 15px; color: var(--ink); box-shadow: 0 22px 70px rgba(12, 53, 104, .32); }
   .edit-dialog::backdrop { background: rgba(12, 53, 104, .55); backdrop-filter: blur(2px); }
-  .dialog-header { position: sticky; z-index: 5; top: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 21px 24px; border-bottom: 1px solid var(--line); background: #ffffff; }
-  .dialog-header h2 { margin: 4px 0 0; font-size: 24px; }
-  .dialog-close { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--blue-soft); color: var(--blue); font-size: 24px; cursor: pointer; }
   .edit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 17px; padding: 22px 24px; }
   .span-2 { grid-column: 1 / -1; }
   .edit-field { display: grid; min-width: 0; gap: 6px; }
@@ -1412,6 +1432,7 @@
   .edit-titre-row { display: flex; align-items: center; gap: 10px; }
   .edit-titre-row > input[type="text"] { flex: 1 1 auto; min-width: 0; }
   .check-terminee { position: relative; flex: 0 0 auto; width: 22px; height: 22px; cursor: pointer; }
+  .action-header .check-terminee input,
   .edit-field .check-terminee input { position: absolute; inset: 0; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: inherit; }
   .check-terminee > span { display: block; box-sizing: border-box; width: 22px; height: 22px; border: 2px solid #9aa8b6; border-radius: 50%; background: #ffffff; }
   .check-terminee input:checked + span { border-color: var(--green-ink); background: var(--green-ink); }
@@ -1443,7 +1464,6 @@
     .filters-panel { grid-template-columns: repeat(3, 1fr); }
     .search-box { grid-column: 1 / -1; }
     .workspace { grid-template-columns: minmax(260px, 0.8fr) minmax(520px, 2.2fr); }
-    .action-groups { grid-template-columns: 1fr; }
   }
 
   @media (max-width: 780px) {
@@ -1465,6 +1485,110 @@
     .resource-editor-heading { align-items: stretch; flex-direction: column; }
     .resource-edit-row { grid-template-columns: 1fr; }
     .dialog-actions { padding: 14px 18px; }
+  }
+  /* --- Fiche action (maquette validée le 2026-12-19) ------------------------ */
+  .action-header { align-items: flex-start; gap: 12px; padding: 14px 16px 12px 20px; background: var(--surface); }
+  .action-header::before { width: 4px; }
+  .action-header-copy { flex: 1 1 auto; min-width: 0; }
+  .action-header h2 { margin: 2px 0 6px; font-size: 20px; line-height: 1.25; letter-spacing: 0; }
+  .action-header .check-terminee { margin-top: 18px; }
+  .header-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+  .action-facts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+  .fact { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 9px 14px; border-left: 1px solid var(--line); }
+  .fact:first-child { border-left: 0; }
+  .fact > span { color: var(--muted); font-size: 11px; }
+  .fact > strong { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+  .fact small { color: var(--muted); font-size: 11px; font-weight: 400; }
+  .fact.is-overdue > strong, .fact.is-overdue small { color: #b3261e; }
+  .fact .agent-avatar { width: 22px; height: 22px; flex-basis: 22px; font-size: 8px; }
+
+  /* Pictogrammes en CSS seul : camembert d'avancement et barres de priorité. */
+  .pie { flex: 0 0 auto; width: 15px; height: 15px; padding: 2px; border: 1.5px solid var(--c, var(--grey)); border-radius: 50%;
+    background: conic-gradient(var(--c, var(--grey)) var(--p, 0%), transparent 0) content-box; }
+  .prio { display: inline-flex; flex: 0 0 auto; align-items: flex-end; gap: 2px; height: 13px; }
+  .prio i { width: 3px; height: 5px; background: #c9d1dc; }
+  .prio i:nth-child(2) { height: 9px; }
+  .prio i:nth-child(3) { height: 13px; }
+  .prio-3 i, .prio-2 i:nth-child(-n+2), .prio-1 i:first-child { background: var(--c); }
+
+  .fiche-corps { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 10px; align-items: start; }
+  .fiche-principale { display: grid; gap: 10px; min-width: 0; }
+  .fiche-proprietes.panel { position: sticky; top: 58px; padding: 10px 14px; }
+  .fiche-proprietes h2 { margin: 0 0 4px; font-size: 14px; }
+  #action-groups { gap: 0; padding: 0; }
+  #action-groups .info-row { grid-template-columns: 112px minmax(0, 1fr); padding: 6px 0; border-bottom: 1px solid var(--line); }
+  #action-groups .info-row:last-child { border-bottom: 0; }
+  .info-row dt { font-size: 12px; }
+  .info-row dd { font-size: 13px; font-weight: 400; }
+  .value-chip { font-size: 11px; }
+  .agent-chips { display: grid; gap: 4px; }
+  .agent-chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  .agent-chip .agent-avatar { width: 20px; height: 20px; flex-basis: 20px; font-size: 8px; }
+  .agent-chip > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #description-block { margin: 0; padding: 12px 16px; border-left: 3px solid var(--blue); }
+  .description-block p { font-size: 13px; }
+
+  .fiche-volet > summary { display: flex; align-items: center; gap: 8px; padding: 10px 14px; list-style: none; cursor: pointer; }
+  .fiche-volet > summary::-webkit-details-marker { display: none; }
+  .fiche-volet > summary::before { color: var(--muted); font-size: 10px; content: "▶"; transition: rotate .12s; }
+  .fiche-volet[open] > summary::before { rotate: 90deg; }
+  .fiche-volet > summary h2 { margin: 0; font-size: 14px; }
+  .fiche-volet > summary .count-badge { margin-left: auto; }
+  body.r3-shell-ready .fiche-volet { padding: 0; }
+  .fiche-volet-corps, .fiche-volet > .history-list { padding: 0 14px 12px; }
+  .volet-resume { color: var(--muted); font-size: 12px; }
+  .volet-aide { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+  .subaction-progress { width: 90px; height: 6px; overflow: hidden; background: #e3e8ee; }
+  .subaction-progress > span { display: block; width: 0; height: 100%; background: var(--green-ink); }
+
+  /* Une sous-action close ou abandonnée doit se voir d'un coup d'œil : ligne
+     grisée, texte barré, pastille pleine. */
+  .subaction-row { grid-template-columns: auto minmax(0, 1fr) minmax(150px, auto) minmax(120px, auto); }
+  .subaction-row.is-closed { background: #eef1f5; }
+  .subaction-row.is-closed .subaction-owner, .subaction-row.is-closed .subaction-deadline { opacity: .7; }
+  .subaction-row .pill-status { gap: 4px; }
+  .subaction-row.statut-clos .pill-status { background: var(--green-ink); color: #ffffff; }
+  .subaction-row.statut-clos .pill-status::before { content: "✓"; }
+  .subaction-row.statut-abandonne .pill-status { background: #8a99a8; color: #ffffff; }
+  .subaction-row.statut-abandonne .pill-status::before { content: "⊘"; }
+
+  .subaction-table { width: 100%; border-collapse: collapse; }
+  .subaction-table th { padding: 4px 6px; color: var(--muted); font-size: 11px; font-weight: 600; text-align: left; }
+  .subaction-table td { padding: 3px 6px 3px 0; vertical-align: middle; }
+  .subaction-table td:first-child { width: 42%; }
+  .subaction-table td:last-child { width: 1%; }
+  .subaction-table :is(input, select) { width: 100%; min-height: 30px; padding: 4px 7px; border: 1px solid #9aa8b6; background: #ffffff; }
+
+  .inline-editor { overflow: visible; }
+  .edit-entete, .edit-faits, .inline-editor > .fiche-corps { padding: 12px 16px; }
+  .edit-entete { display: grid; gap: 10px; border-bottom: 1px solid var(--line); }
+  .edit-faits { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; gap: 10px; border-bottom: 1px solid var(--line); }
+  .edit-faits small { display: none; }
+  .inline-editor .fiche-principale, .inline-editor .fiche-proprietes { display: grid; align-content: start; gap: 10px; }
+  .inline-editor .fiche-proprietes { padding-left: 14px; border-left: 1px solid var(--line); }
+  .detail-column.is-editing > .action-overview,
+  .detail-column.is-editing #description-block,
+  .detail-column.is-editing #resources-panel,
+  .detail-column.is-editing #subactions-panel,
+  .detail-column.is-editing #fiche-corps > .fiche-proprietes { display: none; }
+  .detail-column.is-editing > #fiche-corps { grid-template-columns: minmax(0, 1fr); }
+
+  .action-item-head { display: flex; align-items: flex-start; gap: 7px; }
+  .action-item-head .action-item-title { flex: 1 1 auto; }
+  .action-item-meta { align-items: center; font-size: 11px; }
+  .action-item-meta .agent-avatar { width: 18px; height: 18px; flex-basis: 18px; font-size: 7px; }
+  .action-item-meta .is-overdue { color: #b3261e; font-weight: 700; }
+  .action-item .value-chips { gap: 3px; }
+  .action-item .value-chip { padding: 1px 5px; font-size: 10px; }
+
+  @media (max-width: 1150px) {
+    .fiche-corps { grid-template-columns: minmax(0, 1fr); }
+    .fiche-proprietes.panel { position: static; }
+    .inline-editor .fiche-proprietes { padding-left: 0; border-left: 0; }
+    .action-facts, .edit-faits { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 780px) {
+    .action-facts, .edit-faits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
 
@@ -2110,32 +2234,32 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     actionGroups: document.getElementById("action-groups"),
     description: document.getElementById("description-block"),
     subactionCount: document.getElementById("subaction-count"),
-    addSubaction: document.getElementById("add-subaction-button"),
+    subactionSummary: document.getElementById("subaction-summary"),
+    subactionProgress: document.getElementById("subaction-progress"),
+    subactionProgressTrack: document.getElementById("subaction-progress-track"),
+    subactionHelp: document.getElementById("subaction-help"),
     addAction: document.getElementById("add-action-button"),
     subactionList: document.getElementById("subaction-list"),
     emptySubactions: document.getElementById("empty-subactions"),
-    subDialog: document.getElementById("subaction-dialog"),
-    subForm: document.getElementById("subaction-form"),
-    subDialogKicker: document.getElementById("subaction-dialog-kicker"),
-    subDialogTitle: document.getElementById("subaction-dialog-title"),
-    subResponsable: document.getElementById("subaction-responsable"),
-    subResponsableAutocomplete: document.getElementById("subaction-responsable-autocomplete"),
-    subResponsableAvatar: document.getElementById("subaction-responsable-avatar"),
-    subResponsableSuggestions: document.getElementById("subaction-responsable-suggestions"),
-    closeSub: document.getElementById("close-subaction"),
-    cancelSub: document.getElementById("cancel-subaction"),
-    deleteSub: document.getElementById("delete-subaction"),
-    saveSub: document.getElementById("save-subaction"),
+    detailColumn: document.getElementById("detail-column"),
+    actionFacts: document.getElementById("action-facts"),
+    resourceList: document.getElementById("resource-list"),
+    resourceCount: document.getElementById("resource-count"),
+    portfolioPanel: document.getElementById("portfolio-panel"),
+    filtersPanel: document.getElementById("filters-panel"),
+    commentsPanel: document.getElementById("comments-panel"),
+    editSubactions: document.getElementById("edit-subactions"),
+    editSubactionsBlock: document.getElementById("edit-subactions-block"),
+    editSubactionsLater: document.getElementById("edit-subactions-later"),
+    addSubactionRow: document.getElementById("add-subaction-row"),
     parentCommentCount: document.getElementById("parent-comment-count"),
     parentComments: document.getElementById("parent-comments"),
     parentCommentForm: document.getElementById("parent-comment-form"),
-    editDialog: document.getElementById("edit-dialog"),
     cascadeDialog: document.getElementById("cascade-dialog"),
     cascadeMessage: document.getElementById("cascade-message"),
     editForm: document.getElementById("edit-form"),
     editDialogKicker: document.getElementById("edit-dialog-kicker"),
     editDialogTitle: document.getElementById("edit-dialog-title"),
-    closeEdit: document.getElementById("close-edit"),
     cancelEdit: document.getElementById("cancel-edit"),
     saveEdit: document.getElementById("save-edit"),
     editResponsable: document.getElementById("edit-responsable"),
@@ -2186,8 +2310,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     cursorSyncId: null,
     editingId: null,
     creatingAction: false,
-    editingSousActionId: null,
-    sousActionSnapshot: null,
+    edition: false,
     permalinkTarget: null,
     initialized: false,
     loading: false,
@@ -3204,18 +3327,28 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       button.type = "button";
       button.classList.toggle("selected", action.id === state.selectedActionId);
       button.style.setProperty("--status-color", statusColor(action));
-      button.appendChild(make("span", "action-item-title", action.Titre || `Action #${action.id}`));
+      const head = make("span", "action-item-head");
+      head.appendChild(camembert(pourcentageAvancement(action), statusColor(action)));
+      head.appendChild(make("span", "action-item-title", action.Titre || `Action #${action.id}`));
+      head.appendChild(barresPriorite(action.Priorite));
+      button.appendChild(head);
       const meta = make("span", "action-item-meta");
       meta.appendChild(make("span", "", metaValue(referenceLabel(action.Avancement))));
-      meta.appendChild(make("span", "", metaValue(agentLabel(action.Responsable))));
+      const responsable = state.agents.get(Number(validScalar(action.Responsable))) || null;
+      meta.appendChild(responsable ? agentChip(responsable) : make("span", "", metaValue(null)));
       // La plus proche des deux : une action sans échéance intermédiaire montre sa finale.
       const echeance = actionDeadline(action);
-      if (echeance) meta.appendChild(make("span", "", `Échéance ${formatDate(echeance.valueOf() / 1000)}`));
+      if (echeance) {
+        const enRetard = !isClosed(action) && joursDeRetard(echeance.valueOf() / 1000) > 0;
+        meta.appendChild(make("span", enRetard ? "is-overdue" : "", `Échéance ${formatDate(echeance.valueOf() / 1000)}`));
+      }
       const ouvertes = sousActionsDe(action.id).filter(estOuverte).length;
       if (ouvertes) {
         meta.appendChild(make("span", "", `${ouvertes} sous-action${ouvertes > 1 ? "s" : ""} ouverte${ouvertes > 1 ? "s" : ""}`));
       }
       button.appendChild(meta);
+      const etiquettes = choiceValues(action.Etiquettes);
+      if (etiquettes.length) button.appendChild(chipValues(etiquettes));
       button.addEventListener("click", () => {
         state.selectedActionId = action.id;
         synchroniserCurseur(action.id);
@@ -3618,60 +3751,155 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     return group;
   }
 
+  // Camembert et barres de priorité, en CSS seul (voir .pie et .prio).
+  function pourcentageAvancement(action) {
+    if (estTerminee(action.Avancement)) return 100;
+    const match = /(\d+)\s*%/.exec(referenceLabel(action.Avancement) || "");
+    return match ? Math.min(100, Number(match[1])) : 0;
+  }
+
+  function camembert(pourcentage, couleur) {
+    const pie = make("span", "pie");
+    pie.style.setProperty("--p", `${pourcentage}%`);
+    pie.style.setProperty("--c", couleur);
+    pie.setAttribute("aria-hidden", "true");
+    return pie;
+  }
+
+  const PRIORITES = { Important: [3, "#b60d03"], Moyen: [2, "#8a5d00"], Faible: [1, "#4a5868"] };
+
+  function barresPriorite(priorite) {
+    const [niveau, couleur] = PRIORITES[priorite] || [0, ""];
+    const barres = make("span", `prio prio-${niveau}`);
+    barres.style.setProperty("--c", couleur);
+    barres.setAttribute("aria-hidden", "true");
+    for (let rang = 0; rang < 3; rang += 1) barres.appendChild(make("i"));
+    return barres;
+  }
+
+  // Jours de retard d'une date Grist (minuit UTC) sur le jour local ; 0 si à venir.
+  function joursDeRetard(value, reference = today()) {
+    const date = dateFromValue(value);
+    if (!date) return 0;
+    const jour = new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+    return Math.max(0, Math.round((reference - jour) / 86400000));
+  }
+
+  function agentChip(agent) {
+    const chip = make("span", "agent-chip");
+    chip.appendChild(agentAvatar(agent, agent.Email));
+    chip.appendChild(make("span", "", agent.Email));
+    return chip;
+  }
+
+  function agentChips(ids) {
+    const agents = ids.map(id => state.agents.get(Number(id))).filter(Boolean);
+    if (!agents.length) return emptyValueNode();
+    const liste = make("span", "agent-chips");
+    agents.forEach(agent => liste.appendChild(agentChip(agent)));
+    return liste;
+  }
+
+  // Case « terminée » de la fiche : cochable sans passer en modification. Elle
+  // remplit l'éditeur en coulisse et l'enregistre, donc carillon, cascade des
+  // sous-actions et trace comme depuis l'éditeur.
+  function caseTerminee(action) {
+    const close = estTerminee(action.Avancement);
+    const label = make("label", "check-terminee");
+    label.title = close
+      ? "Action terminée — pour la rouvrir, modifiez son avancement"
+      : "Marquer l’action comme terminée";
+    const input = make("input");
+    input.type = "checkbox";
+    input.checked = close;
+    input.disabled = close || !canManageActions();
+    input.setAttribute("aria-label", "Action terminée");
+    input.addEventListener("change", () => terminerDepuisLaFiche(action.id));
+    label.appendChild(input);
+    const rond = make("span");
+    rond.setAttribute("aria-hidden", "true");
+    label.appendChild(rond);
+    return label;
+  }
+
   function renderEntityHeader(action, kind, container) {
     container.replaceChildren();
     container.className = "action-header";
     container.style.setProperty("--status-color", statusColor(action));
-    const copy = make("div");
+    container.appendChild(caseTerminee(action));
+    const copy = make("div", "action-header-copy");
     copy.appendChild(make("span", "action-kicker", `${kind.toUpperCase()} · ROW ID ${action.id}`));
     copy.appendChild(make("h2", "", action.Titre || `${kind} #${action.id}`));
-    copy.appendChild(make("div", "action-subline", agentLabel(action.Responsable)
-      ? `Pilotée par ${agentLabel(action.Responsable)}`
-      : "Responsable non renseigné"));
+    const etiquettes = choiceValues(action.Etiquettes);
+    if (etiquettes.length) copy.appendChild(chipValues(etiquettes));
     container.appendChild(copy);
 
     const controls = make("div", "header-actions");
-    const badges = make("div", "badge-row");
-    const status = pill(referenceLabel(action.Avancement), "pill-status");
-    status.style.setProperty("--status-color", statusColor(action));
-    badges.appendChild(status);
-    if (action.Priorite) badges.appendChild(pill(action.Priorite, `pill-${normalize(action.Priorite)}`));
-    controls.appendChild(badges);
     controls.appendChild(copyRecordLinkButton(action.id));
+    state.boutonModifier = null;
     if (canManageActions()) {
-      const edit = make("button", "button button-secondary", "Modifier l’action");
+      const edit = make("button", "button button-secondary", "Modifier");
       edit.type = "button";
       edit.addEventListener("click", () => openEditor(action.id));
       controls.appendChild(edit);
+      state.boutonModifier = edit;
     }
     container.appendChild(controls);
   }
 
+  function fait(label, contenu, classe = "") {
+    const bloc = make("div", `fact ${classe}`.trim());
+    bloc.appendChild(make("span", "", label));
+    const valeur = make("strong");
+    contenu.forEach(node => valeur.appendChild(node));
+    bloc.appendChild(valeur);
+    return bloc;
+  }
+
+  // Ce qu'on lit sans défiler : avancement, priorité, responsable, échéances.
+  function renderFacts(action) {
+    const facts = elements.actionFacts;
+    facts.replaceChildren();
+    facts.appendChild(fait("Avancement", [
+      camembert(pourcentageAvancement(action), statusColor(action)),
+      make("span", "", referenceLabel(action.Avancement) || "Non renseigné")
+    ]));
+    facts.appendChild(fait("Priorité", [
+      barresPriorite(action.Priorite),
+      make("span", "", validScalar(action.Priorite) || "Non définie")
+    ]));
+    const agent = state.agents.get(Number(validScalar(action.Responsable))) || null;
+    facts.appendChild(fait("Responsable", [agent ? agentChip(agent) : emptyValueNode()]));
+    const ouverte = !isClosed(action);
+    for (const [label, valeur] of [
+      ["Prochaine échéance", action.Prochaine_echeance],
+      ["Échéance finale", action.Echeance_finale]
+    ]) {
+      const retard = ouverte ? joursDeRetard(valeur) : 0;
+      const contenu = [make("span", "", formatDate(valeur) || "—")];
+      if (retard) contenu.push(make("small", "", `en retard de ${retard} j`));
+      facts.appendChild(fait(label, contenu, retard ? "is-overdue" : ""));
+    }
+  }
+
   function renderEntityGroups(action, groupsContainer, descriptionContainer) {
     groupsContainer.replaceChildren();
-    groupsContainer.appendChild(infoGroup("Pilotage", [
-      ["Avancement", textValueNode(referenceLabel(action.Avancement))],
-      ["Priorité", textValueNode(action.Priorite)],
-      ["Responsable", textValueNode(agentLabel(action.Responsable))],
-      ["Instance", textValueNode(referenceLabel(action.Instance_de_pilotage))]
-    ]));
-    groupsContainer.appendChild(infoGroup("Échéances", [
-      ["Création", textValueNode(formatDate(action.Date_de_creation))],
-      ["Prochaine échéance", textValueNode(formatDate(action.Prochaine_echeance))],
-      ["Échéance finale", textValueNode(formatDate(action.Echeance_finale))],
-      ["Date de fin", textValueNode(formatDate(action.Date_de_fin))],
-      ["Charge estimée", textValueNode(referenceLabel(action.Estimation_charge))]
-    ]));
-    groupsContainer.appendChild(infoGroup("Périmètre", [
-      ["Parties intéressées", chipValues(refListIds(action.Parties_interessees).map(agentLabel))],
-      ["Documents du MCT", mctValueNode(action)],
-      ["Étiquettes", textValueNode(choiceValues(action.Etiquettes))],
-      ["Visibilité", chipValues(refListIds(action.Visibilite).map(referenceLabel))],
-      ["Pièces jointes", resourceValueNode(action)]
-    ]));
+    const visibilite = refListIds(action.Visibilite).map(referenceLabel).filter(Boolean);
+    [
+      ["Visibilité", visibilite.length ? chipValues(visibilite) : make("span", "", "Tous les services")],
+      ["Instance de pilotage", textValueNode(referenceLabel(action.Instance_de_pilotage))],
+      ["Charge estimée", textValueNode(referenceLabel(action.Estimation_charge))],
+      ["Parties intéressées", agentChips(refListIds(action.Parties_interessees))],
+      ["Éléments du MCT", mctValueNode(action)],
+      ["Créée le", textValueNode(formatDate(action.Date_de_creation))],
+      ["Date de fin", textValueNode(formatDate(action.Date_de_fin))]
+    ].forEach(([label, node]) => addInfoRow(groupsContainer, label, node));
     descriptionContainer.replaceChildren();
     descriptionContainer.appendChild(make("h3", "", "Description"));
     descriptionContainer.appendChild(make("p", "", validScalar(action.Description) || "Aucune description renseignée."));
+    const pieces = refListIds(action.Pieces_jointes).filter(id => state.actionResources.has(id));
+    elements.resourceCount.textContent = pieces.length.toLocaleString("fr-FR");
+    elements.resourceList.replaceChildren(resourceValueNode(action));
   }
 
   // --- Sous-actions -------------------------------------------------------
@@ -3752,9 +3980,17 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       ? `${ouvertes.toLocaleString("fr-FR")} / ${liste.length.toLocaleString("fr-FR")}`
       : "0";
     elements.emptySubactions.hidden = liste.length > 0;
+    const fermees = liste.length - ouvertes;
+    elements.subactionSummary.textContent = liste.length
+      ? `${ouvertes} ouverte${ouvertes > 1 ? "s" : ""}, ${fermees} close${fermees > 1 ? "s" : ""} ou abandonnée${fermees > 1 ? "s" : ""}`
+      : "";
+    elements.subactionProgress.style.width = `${liste.length ? Math.round(fermees / liste.length * 100) : 0}%`;
+    elements.subactionProgressTrack.hidden = !liste.length;
+    elements.subactionHelp.hidden = !canManageActions();
     for (const sous of liste) {
       const row = make("div", "subaction-row");
       row.classList.toggle("is-closed", !estOuverte(sous));
+      if (sous.Statut) row.classList.add(`statut-${normalize(sous.Statut)}`);
       row.style.setProperty("--status-color", sousActionColor(sous));
       const statut = pill(sous.Statut || "Sans statut", "pill-status");
       statut.style.setProperty("--status-color", sousActionColor(sous));
@@ -3769,116 +4005,118 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
         sous.Echeance ? `Échéance ${formatDate(sous.Echeance)}` : "Sans échéance");
       echeance.classList.toggle("is-overdue", echeanceDepassee(sous));
       row.appendChild(echeance);
-      if (canManageActions()) {
-        const edit = make("button", "button button-secondary button-small", "Modifier");
-        edit.type = "button";
-        edit.addEventListener("click", () => openSousActionEditor(sous.id));
-        row.appendChild(edit);
-      }
       elements.subactionList.appendChild(row);
     }
   }
 
-  function openSousActionEditor(sousId = null) {
-    const action = state.actions.find(candidate => candidate.id === state.selectedActionId);
-    if (!action) return;
-    const sous = sousId ? state.sousActions.find(candidate => candidate.id === sousId) : null;
-    if (sousId && !sous) return;
-    state.editingSousActionId = sous ? sous.id : null;
-    state.sousActionSnapshot = sous;
-    const fields = elements.subForm.elements;
-    elements.subDialogKicker.textContent = sous
-      ? `SOUS-ACTION · ROW ID ${sous.id}`
-      : `NOUVELLE SOUS-ACTION · ACTION #${action.id}`;
-    elements.subDialogTitle.textContent = sous ? "Modifier la sous-action" : "Ajouter une sous-action";
-    fields.description.value = validScalar(sous?.Description) || "";
-    fields.statut.value = STATUTS_SOUS_ACTION.includes(sous?.Statut) ? sous.Statut : "Ouvert";
-    fields.echeance.value = dateInputValue(sous?.Echeance);
-    setResponsibleSelection(validScalar(sous?.Responsable), elements.subResponsable);
-    elements.subResponsableSuggestions.hidden = true;
-    elements.deleteSub.hidden = !sous;
-    elements.deleteSub.textContent = "Supprimer";
-    elements.saveSub.textContent = sous ? "Enregistrer" : "Créer la sous-action";
-    [...fields].forEach(control => control.setCustomValidity?.(""));
-    elements.subDialog.showModal();
-    fields.description.focus();
-  }
-
-  function sousActionUpdate() {
-    const fields = elements.subForm.elements;
-    const description = fields.description.value.trim();
-    if (!description) throw new Error("La description est obligatoire.");
-    return {
-      Description: description,
-      // Reference vide = 0, jamais null.
-      Responsable: agentRef(fields.responsable, "Le responsable") || 0,
-      Statut: fields.statut.value || "Ouvert",
-      Echeance: dateToGrist(fields.echeance.value)
+  // --- Sous-actions dans l'éditeur de l'action ---------------------------
+  // Elles ne s'éditent qu'avec l'action et partent dans son lot : écrire une
+  // sous-action seule recalcule Contributeurs_actifs et recharge l'iframe, ce
+  // qui tuerait le brouillon de l'action ouvert à côté.
+  function ajouterLigneSousAction(sous = null) {
+    const row = make("tr");
+    row.sousId = sous ? Number(sous.id) : null;
+    const cellule = (controle, libelle) => {
+      controle.setAttribute("aria-label", libelle);
+      const td = make("td");
+      td.appendChild(controle);
+      row.appendChild(td);
+      return controle;
     };
+    const description = cellule(make("input"), "Description de la sous-action");
+    description.type = "text";
+    description.maxLength = 500;
+    description.placeholder = "Ce qu’il y a à faire";
+    description.value = validScalar(sous?.Description) || "";
+    // <datalist> natif des agents actifs, déjà rempli pour le filtre responsable.
+    const responsable = cellule(make("input"), "Responsable de la sous-action");
+    responsable.type = "text";
+    responsable.setAttribute("list", "dashboard-agents");
+    responsable.placeholder = "Courriel de l’annuaire";
+    responsable.value = agentLabel(validScalar(sous?.Responsable)) || "";
+    const echeance = cellule(make("input"), "Échéance de la sous-action");
+    echeance.type = "date";
+    echeance.value = dateInputValue(sous?.Echeance);
+    const statut = cellule(make("select"), "Statut de la sous-action");
+    STATUTS_SOUS_ACTION.forEach(valeur => addOption(statut, valeur, valeur));
+    statut.value = STATUTS_SOUS_ACTION.includes(sous?.Statut) ? sous.Statut : "Ouvert";
+    const retirer = cellule(make("button", "resource-remove", "Retirer"), "Retirer la sous-action");
+    retirer.type = "button";
+    retirer.addEventListener("click", () => row.remove());
+    row.champs = { description, responsable, echeance, statut };
+    elements.editSubactions.appendChild(row);
+    return row;
   }
 
-  async function submitSousAction(event) {
-    event.preventDefault();
-    const actionId = state.selectedActionId;
-    if (state.saving || !actionId) return;
-    if (!elements.subForm.checkValidity()) {
-      elements.subForm.reportValidity();
-      return;
-    }
-    const creating = state.editingSousActionId === null;
-    let update;
-    try {
-      update = sousActionUpdate();
-    } catch (error) {
-      setNotice(`Sous-action non enregistrée : ${error?.message || error}`, true);
-      return;
-    }
-    state.saving = true;
-    elements.saveSub.disabled = true;
-    try {
-      // Sous-action et trace dans le meme lot : l'ecriture recalcule les
-      // contributeurs de l'action, donc recharge l'iframe, et un second appel
-      // mourrait sans trace (constate le 2026-08-29 sur Agents).
-      const lot = [creating
-        ? ["AddRecord", "Sous_actions", null, { ...update, Action: actionId }]
-        : ["UpdateRecord", "Sous_actions", state.editingSousActionId, update]];
-      const histo = actionHistorique(lignesHistoriqueSousAction(actionId, state.sousActionSnapshot, update));
-      if (histo) lot.push(histo);
-      await grist.docApi.applyUserActions(lot);
-      elements.subDialog.close();
-      await loadData();
-      setNotice(creating ? `Sous-action ajoutée à l’action #${actionId}.` : "Sous-action mise à jour.");
-    } catch (error) {
-      setNotice(`Sous-action non enregistrée : ${error?.message || error}`, true);
-    } finally {
-      state.saving = false;
-      elements.saveSub.disabled = false;
-    }
+  function agentParEmail(email) {
+    const cle = normalize(email);
+    return [...state.agents.values()].find(agent => normalize(agent.Email) === cle) || null;
   }
 
-  // confirm() n'est pas garanti dans l'iframe : le bouton demande un second clic.
-  async function supprimerSousAction() {
-    const sous = state.sousActionSnapshot;
-    if (!sous || state.saving) return;
-    if (elements.deleteSub.textContent !== "Confirmer la suppression") {
-      elements.deleteSub.textContent = "Confirmer la suppression";
-      return;
+  // Une ligne neuve laissée vide est ignorée ; une ligne existante vidée de sa
+  // description est refusée — on la retire par son bouton.
+  function lireSousActionsEditeur() {
+    const brouillons = [];
+    for (const row of [...elements.editSubactions.children]) {
+      const { description, responsable, echeance, statut } = row.champs;
+      description.setCustomValidity("");
+      responsable.setCustomValidity("");
+      const id = row.sousId;
+      const texte = description.value.trim();
+      const email = responsable.value.trim();
+      if (!id && !texte && !email && !echeance.value) continue;
+      if (!texte) {
+        description.setCustomValidity("La description est obligatoire.");
+        description.reportValidity();
+        throw new Error("Chaque sous-action doit avoir une description.");
+      }
+      const agent = email ? agentParEmail(email) : null;
+      if (email && !agent) {
+        responsable.setCustomValidity("Choisissez une personne de l’annuaire.");
+        responsable.reportValidity();
+        throw new Error(`Sous-action « ${texte} » : « ${email} » n’est pas dans l’annuaire.`);
+      }
+      brouillons.push({
+        id,
+        Description: texte,
+        // Reference vide = 0, jamais null.
+        Responsable: agent ? Number(agent.id) : 0,
+        Statut: statut.value || "Ouvert",
+        Echeance: dateToGrist(echeance.value)
+      });
     }
-    state.saving = true;
-    try {
-      const actionId = Number(validScalar(sous.Action)) || state.selectedActionId;
-      await grist.docApi.applyUserActions([
-        ["RemoveRecord", "Sous_actions", sous.id],
-        actionHistorique(lignesHistoriqueSousAction(actionId, sous, null))
-      ]);
-      elements.subDialog.close();
-      await loadData();
-      setNotice("Sous-action supprimée.");
-    } catch (error) {
-      setNotice(`Suppression impossible : ${error?.message || error}`, true);
-    } finally {
-      state.saving = false;
+    return brouillons;
+  }
+
+  // Brouillons de l'éditeur contre lignes en base : écritures du lot et traces
+  // posées sur l'action. Une ligne en base absente des brouillons a été retirée ;
+  // une ligne inchangée n'écrit rien.
+  function planSousActions(actionId, enBase, brouillons) {
+    const parId = new Map(enBase.map(sous => [Number(sous.id), sous]));
+    const gardees = new Set();
+    const ecritures = [];
+    const traces = [];
+    for (const { id, ...valeurs } of brouillons) {
+      if (!id) {
+        ecritures.push(["AddRecord", "Sous_actions", null, { ...valeurs, Action: actionId }]);
+        traces.push(...lignesHistoriqueSousAction(actionId, null, valeurs));
+        continue;
+      }
+      const avant = parId.get(id);
+      // ponytail: supprimée entre-temps par un tiers, on ne la recrée pas en silence.
+      if (!avant) continue;
+      gardees.add(id);
+      const lignes = lignesHistoriqueSousAction(actionId, avant, valeurs);
+      if (!lignes.length) continue;
+      ecritures.push(["UpdateRecord", "Sous_actions", id, valeurs]);
+      traces.push(...lignes);
     }
+    for (const sous of enBase) {
+      if (gardees.has(Number(sous.id))) continue;
+      ecritures.push(["RemoveRecord", "Sous_actions", sous.id]);
+      traces.push(...lignesHistoriqueSousAction(actionId, sous, null));
+    }
+    return { ecritures, traces };
   }
 
   function initials(label) {
@@ -3983,8 +4221,8 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   }
 
   function renderDetails(action) {
-    elements.addSubaction.disabled = false;
     renderEntityHeader(action, "Action", elements.actionHeader);
+    renderFacts(action);
     renderEntityGroups(action, elements.actionGroups, elements.description);
     renderSubactions(action);
     renderComments(action);
@@ -4003,8 +4241,9 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     if (selected) {
       renderDetails(selected);
     } else {
-      elements.addSubaction.disabled = true;
       elements.actionHeader.replaceChildren(make("div", "empty-state", "Aucune action sélectionnée."));
+      elements.actionFacts.replaceChildren();
+      elements.resourceList.replaceChildren();
       elements.actionGroups.replaceChildren();
       elements.description.replaceChildren();
       elements.subactionList.replaceChildren();
@@ -4468,15 +4707,56 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     });
   }
 
+  // Édition sur place : le formulaire prend la place de la fiche. Liste, filtres
+  // et commentaires deviennent inertes jusqu'à Enregistrer ou Annuler — un clic
+  // ailleurs changerait de fiche, ou rechargerait l'iframe, et perdrait le brouillon.
+  function basculerEdition(actif) {
+    state.edition = actif;
+    elements.editForm.hidden = !actif;
+    elements.detailColumn.classList.toggle("is-editing", actif);
+    for (const zone of [elements.portfolioPanel, elements.filtersPanel, elements.commentsPanel]) {
+      zone.inert = actif;
+    }
+  }
+
+  function ouvrirEdition() {
+    basculerEdition(true);
+    elements.editForm.scrollIntoView?.({ block: "start" });
+    elements.editForm.elements.titre.focus();
+  }
+
+  function fermerEdition() {
+    if (!state.edition) return;
+    basculerEdition(false);
+    state.boutonModifier?.focus();
+  }
+
   function openEditor(actionId) {
+    if (remplirEditeur(actionId)) ouvrirEdition();
+  }
+
+  // Case « terminée » cochée depuis la fiche : l'éditeur est rempli en coulisse
+  // et soumis sans s'afficher ; il ne s'ouvre que si la fiche est à corriger.
+  function terminerDepuisLaFiche(actionId) {
+    if (state.edition || state.saving) return;
+    if (!remplirEditeur(actionId)) return;
+    elements.editForm.elements.terminee.checked = true;
+    terminerParLaCase();
+  }
+
+  function remplirEditeur(actionId) {
     const action = state.actions.find(record => record.id === actionId);
-    if (!action) return;
+    if (!action) return null;
     state.editingId = actionId;
     state.creatingAction = false;
     state.editingSnapshot = action;
     elements.saveEdit.textContent = "Enregistrer";
-    elements.editDialogKicker.textContent = `ACTION · ROW ID ${action.id}`;
-    elements.editDialogTitle.textContent = "Modifier l’action";
+    elements.editDialogKicker.textContent = `Action #${action.id} — enregistrez ou annulez pour revenir à la fiche.`;
+    elements.editDialogTitle.textContent = "Modification de l’action";
+    elements.editSubactions.replaceChildren();
+    trierSousActions(sousActionsDe(action.id)).forEach(sous => ajouterLigneSousAction(sous));
+    elements.editSubactionsBlock.hidden = false;
+    elements.editSubactionsLater.hidden = true;
     const fields = elements.editForm.elements;
     fields.titre.value = validScalar(action.Titre) || "";
     fields.description.value = validScalar(action.Description) || "";
@@ -4511,17 +4791,20 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     elements.editMctSuggestions.hidden = true;
     elements.editPartiesSuggestions.hidden = true;
     synchroniserCaseTerminee();
-    elements.editDialog.showModal();
-    fields.titre.focus();
+    return action;
   }
 
   function openActionCreator() {
     state.editingId = null;
     state.editingSnapshot = null;
     state.creatingAction = true;
-    elements.editDialogKicker.textContent = "NOUVELLE ACTION";
-    elements.editDialogTitle.textContent = "Ajouter une action";
+    elements.editDialogKicker.textContent = "Création — l’action n’existe qu’une fois créée.";
+    elements.editDialogTitle.textContent = "Nouvelle action";
     elements.editForm.reset();
+    // Pas de Row ID avant l'AddRecord : les sous-actions viennent après.
+    elements.editSubactions.replaceChildren();
+    elements.editSubactionsBlock.hidden = true;
+    elements.editSubactionsLater.hidden = false;
     const fields = elements.editForm.elements;
     fillMultiSelect(fields.visibilite, state.services);
     setPickerSelection(fields.etiquettes, elements.editEtiquettesTokens, []);
@@ -4542,8 +4825,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     elements.editEtiquettesSuggestions.hidden = true;
     synchroniserCaseTerminee();
     elements.saveEdit.textContent = "Créer l’action";
-    elements.editDialog.showModal();
-    fields.titre.focus();
+    ouvrirEdition();
   }
 
   // La date de fin ne se saisit plus : elle suit l'avancement, posee au passage a
@@ -4782,18 +5064,23 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     event.preventDefault();
     const creating = state.editingId === null && state.creatingAction;
     if (state.saving || (!creating && state.editingId === null)) return;
-    if (!elements.editForm.checkValidity()) {
+    const fields = elements.editForm.elements;
+    // Soumis depuis la case de la fiche, le formulaire est masqué : une fiche à
+    // corriger l'ouvre, sinon l'erreur ne se verrait nulle part.
+    if (!elements.editForm.checkValidity() || !validateEditorDates(fields)) {
+      if (!state.edition) ouvrirEdition();
       elements.editForm.reportValidity();
       return;
     }
-    const fields = elements.editForm.elements;
-    if (!validateEditorDates(fields)) return;
     let update;
     let resourceDrafts;
+    let brouillons = [];
     try {
       update = editorUpdate();
       resourceDrafts = readResourceEditorDrafts();
+      if (!creating) brouillons = lireSousActionsEditeur();
     } catch (error) {
+      if (!state.edition) ouvrirEdition();
       setNotice(`${creating ? "Création" : "Modification"} impossible : ${error?.message || error}`, true);
       return;
     }
@@ -4802,8 +5089,11 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     // a « terminee » : une action deja close reenregistree ne la reposerait pas.
     let cascade = [];
     if (!creating && !estTerminee(state.editingSnapshot?.Avancement)) {
-      const ouvertes = sousActionsACloturer(sousActionsDe(state.editingId), update.Avancement);
-      if (ouvertes.length && await demanderCascade(ouvertes.length)) cascade = ouvertes;
+      const ouvertes = sousActionsACloturer(brouillons, update.Avancement);
+      if (ouvertes.length && await demanderCascade(ouvertes.length)) {
+        cascade = ouvertes;
+        cascade.forEach(sous => { sous.Statut = "Clos"; });
+      }
     }
 
     state.saving = true;
@@ -4823,17 +5113,14 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
         if (!Number.isFinite(savedId)) throw new Error("Grist n’a pas renvoyé le Row ID de la ligne créée.");
         state.selectedActionId = savedId;
       } else {
-        // Update, cascade et historiques dans le meme lot : un rechargement
-        // d'iframe apres l'ecriture ne peut plus perdre les traces, et une
-        // cascade qui echoue n'ecrit plus une action sans ses sous-actions.
-        const lot = [["UpdateRecord", "Actions", actionId, update]];
-        if (cascade.length) {
-          lot.push(["BulkUpdateRecord", "Sous_actions", cascade.map(sous => sous.id),
-            { Statut: cascade.map(() => "Clos") }]);
-        }
+        // Action, sous-actions (cascade comprise) et historiques dans le meme
+        // lot : un rechargement d'iframe apres l'ecriture ne peut plus perdre
+        // les traces, ni laisser une action sans ses sous-actions.
+        const sousActions = planSousActions(actionId, sousActionsDe(actionId), brouillons);
+        const lot = [["UpdateRecord", "Actions", actionId, update], ...sousActions.ecritures];
         const histo = actionHistorique([
           ...lignesHistorique(actionId, state.editingSnapshot, update),
-          ...cascade.flatMap(sous => lignesHistoriqueSousAction(actionId, sous, { ...sous, Statut: "Clos" }))
+          ...sousActions.traces
         ]);
         if (histo) lot.push(histo);
         await grist.docApi.applyUserActions(lot);
@@ -4846,7 +5133,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       const trace = creating ? await tracer(savedId, null, update) : "";
       const resources = await syncActionResources(savedId, resourceDrafts);
       const traceRessources = await tracerRessources(savedId, resources.avant, resources.apres);
-      elements.editDialog.close();
+      fermerEdition();
       await loadData();
       const resourceChanges = resources.added + resources.updated + resources.removed;
       const cascadeNotice = cascade.length
@@ -4862,7 +5149,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       Boolean(trace || traceRessources));
     } catch (error) {
       if (actionPersisted) {
-        elements.editDialog.close();
+        fermerEdition();
         await loadData();
         setNotice(
           `Action #${savedId} enregistrée, mais pièces jointes non synchronisées : ${error?.message || error}`,
@@ -4870,6 +5157,8 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
         );
       } else {
         setNotice(`${creating ? "Création" : "Modification"} impossible : ${error?.message || error}`, true);
+        // La case de la fiche, cochée au clic, revient à l'état réel.
+        if (!state.edition) renderDashboard();
       }
     } finally {
       state.saving = false;
@@ -5113,24 +5402,17 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   });
   elements.resetFilters.addEventListener("click", resetFilters);
   elements.refresh.addEventListener("click", loadData);
-  elements.addSubaction.addEventListener("click", () => openSousActionEditor());
   elements.addAction.addEventListener("click", () => openActionCreator());
   elements.editForm.addEventListener("submit", submitEditor);
   elements.editForm.elements.avancement.addEventListener("change", synchroniserCaseTerminee);
   elements.editForm.elements.terminee.addEventListener("change", terminerParLaCase);
   elements.addResource.addEventListener("click", () => addResourceEditorRow());
-  elements.closeEdit.addEventListener("click", () => elements.editDialog.close());
-  elements.cancelEdit.addEventListener("click", () => elements.editDialog.close());
-  elements.subForm.addEventListener("submit", submitSousAction);
-  elements.closeSub.addEventListener("click", () => elements.subDialog.close());
-  elements.cancelSub.addEventListener("click", () => elements.subDialog.close());
-  elements.deleteSub.addEventListener("click", supprimerSousAction);
+  elements.cancelEdit.addEventListener("click", fermerEdition);
+  elements.addSubactionRow.addEventListener("click", () => ajouterLigneSousAction().champs.description.focus());
   elements.parentCommentForm.addEventListener("submit", submitComment);
   setupSearchAutocomplete(ACTION_SEARCH_FIELDS);
   setupResponsibleAutocomplete(elements.editResponsable, elements.editResponsableSuggestions,
     elements.editResponsableAvatar, elements.editResponsableAutocomplete);
-  setupResponsibleAutocomplete(elements.subResponsable, elements.subResponsableSuggestions,
-    elements.subResponsableAvatar, elements.subResponsableAutocomplete);
   setupMctAutocomplete(elements.editMct, elements.editMctSuggestions, elements.editMctTokens);
   setupTokenPicker(elements.editEtiquettes, elements.editEtiquettesSuggestions, elements.editEtiquettesTokens, tagSource);
   setupAgentListAutocomplete(elements.editParties, elements.editPartiesSuggestions, elements.editPartiesTokens);
