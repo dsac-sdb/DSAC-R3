@@ -240,6 +240,9 @@
     border: 1px solid var(--r3-border);
     border-radius: var(--r3-radius-lg);
     background: var(--r3-surface);
+    /* Logé dans le bandeau bleu à texte blanc : sans couleur propre, titres et
+       boutons en héritaient, blanc sur blanc. */
+    color: var(--r3-text);
     box-shadow: 0 6px 24px rgb(0 0 0 / .16);
   }
   .r3-bell-list {
@@ -780,29 +783,29 @@
               <span>Description</span>
               <textarea name="description" rows="5"></textarea>
             </label>
-        <div class="edit-field resource-editor">
-          <div class="resource-editor-heading">
+        <details class="edit-field resource-editor edit-volet" open>
+          <summary class="resource-editor-heading">
             <div>
               <span>Pièces jointes</span>
               <small>Liens HTTP(S) vers des documents externes ; aucun fichier n’est téléversé dans Grist.</small>
             </div>
             <button id="add-resource" class="button button-secondary" type="button">Ajouter un lien</button>
-          </div>
+          </summary>
           <div id="edit-resources" class="resource-edit-list" aria-live="polite"></div>
-        </div>
-            <div id="edit-subactions-block" class="edit-field subaction-editor">
-              <div class="resource-editor-heading">
+        </details>
+            <details id="edit-subactions-block" class="edit-field subaction-editor edit-volet" open>
+              <summary class="resource-editor-heading">
                 <div>
                   <span>Sous-actions</span>
                   <small>Enregistrées avec l’action, en un seul lot.</small>
                 </div>
                 <button id="add-subaction-row" class="button button-secondary" type="button">Ajouter une sous-action</button>
-              </div>
+              </summary>
               <table class="subaction-table">
                 <thead><tr><th scope="col">Description</th><th scope="col">Responsable</th><th scope="col">Échéance</th><th scope="col">Statut</th><th scope="col"><span class="r3-visually-hidden">Retirer</span></th></tr></thead>
                 <tbody id="edit-subactions"></tbody>
               </table>
-            </div>
+            </details>
             <p id="edit-subactions-later" class="volet-aide" hidden>Les sous-actions s’ajoutent une fois l’action créée.</p>
           </div>
           <div class="fiche-proprietes">
@@ -1657,6 +1660,14 @@
   .plus-de-filtres-corps { position: absolute; z-index: 6; top: calc(100% + 4px); right: 0; display: grid; gap: 10px; width: 300px; padding: 12px; border: 1px solid var(--r3-border, #9aa7b6); border-radius: 2px; background: #ffffff; box-shadow: 0 6px 16px rgb(20 36 58 / .16); }
 
   .comment-content { white-space: pre-line; }
+  /* Pièces jointes et sous-actions se replient aussi en modification. Le bouton
+     « Ajouter » vit dans le titre : un clic dessus ne replie pas le volet. */
+  .edit-volet > summary { list-style: none; cursor: pointer; }
+  .edit-volet > summary::-webkit-details-marker { display: none; }
+  .edit-volet > summary::before { align-self: center; color: var(--muted); font-size: 10px; content: "▶"; transition: rotate .12s; }
+  .edit-volet[open] > summary::before { rotate: 90deg; }
+  .edit-volet > summary > div { margin-right: auto; }
+  .edit-volet:not([open]) > summary { padding-bottom: 4px; }
   .mention { padding: 0 3px; border-radius: 2px; background: #e8eef7; color: #0f468c; font-weight: 600; }
 
   .action-item-head { display: flex; align-items: flex-start; gap: 7px; }
