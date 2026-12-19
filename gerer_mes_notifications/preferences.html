@@ -460,8 +460,8 @@
     <span class="r3-page-emoji" aria-hidden="true">⚙️</span>
     <span class="eyebrow">NOTIFICATIONS</span>
     <h1>Mes notifications</h1>
-    <p>Choisissez les messages que vous voulez recevoir par courriel. Chaque case
-      s'applique immédiatement, il n'y a rien à enregistrer.</p>
+    <p>Choisissez les notifications que vous voulez recevoir, dans la cloche et
+      par courriel. Chaque case s'applique immédiatement, il n'y a rien à enregistrer.</p>
   </header>
 
   <p id="notice" class="notice" role="status"></p>
@@ -663,6 +663,7 @@
       active,
       gestionActions: active && Boolean(agent?.Gestion_actions),
       gestionAnnuaire: active && Boolean(agent?.Gestion_annuaire),
+      annuaireTousServices: active && Boolean(agent?.Annuaire_tous_services),
       gestionMct: active && Boolean(agent?.Gestion_MCT),
       gestionSuggestions: active && Boolean(agent?.Gestion_suggestions),
       activity: active && Boolean(options.activity),
@@ -910,6 +911,7 @@
       active: true,
       gestionActions: true,
       gestionAnnuaire: true,
+      annuaireTousServices: true,
       gestionMct: true,
       gestionSuggestions: true,
       activity: true,

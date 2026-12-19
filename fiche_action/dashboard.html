@@ -613,7 +613,7 @@
           </div>
         </div>
         <div id="subaction-list" class="subaction-list"></div>
-        <div id="empty-subactions" class="empty-state" hidden>Aucune sous-action. Les responsables des sous-actions ouvertes sont les contributeurs actifs de l’action.</div>
+        <div id="empty-subactions" class="empty-state" hidden>Aucune sous-action.</div>
       </section>
 
       <article class="panel comments-panel" aria-label="Commentaires">
@@ -799,7 +799,6 @@
               placeholder="Rechercher dans l’annuaire…" />
             <div id="subaction-responsable-suggestions" class="autocomplete-menu" role="listbox" hidden></div>
           </div>
-          <small>Tant que la sous-action est ouverte, cette personne est contributrice active de l’action ; une fois close, ancienne contributrice.</small>
         </div>
         <label class="edit-field">
           <span>Statut</span>
@@ -2624,10 +2623,6 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       suggestions: () => state.mctDocuments.flatMap(item => [item.code, item.title])
     },
     {
-      key: "Objectif_strategique_associe", query: "objectif", label: "Objectif stratégique",
-      values: action => flatten(action.Objectif_strategique_associe)
-    },
-    {
       key: "Etiquettes", query: "etiquettes", label: "Étiquettes", values: action => choiceValues(action.Etiquettes),
       suggestions: () => state.tags
     },
@@ -3658,8 +3653,6 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       ["Avancement", textValueNode(referenceLabel(action.Avancement))],
       ["Priorité", textValueNode(action.Priorite)],
       ["Responsable", textValueNode(agentLabel(action.Responsable))],
-      ["Contributeurs actifs", chipValues(refListIds(action.Contributeurs_actifs).map(agentLabel))],
-      ["Anciens contributeurs", chipValues(refListIds(action.Anciens_contributeurs).map(agentLabel))],
       ["Instance", textValueNode(referenceLabel(action.Instance_de_pilotage))]
     ]));
     groupsContainer.appendChild(infoGroup("Échéances", [
@@ -3672,7 +3665,6 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     groupsContainer.appendChild(infoGroup("Périmètre", [
       ["Parties intéressées", chipValues(refListIds(action.Parties_interessees).map(agentLabel))],
       ["Documents du MCT", mctValueNode(action)],
-      ["Objectif stratégique", textValueNode(action.Objectif_strategique_associe)],
       ["Étiquettes", textValueNode(choiceValues(action.Etiquettes))],
       ["Visibilité", chipValues(refListIds(action.Visibilite).map(referenceLabel))],
       ["Pièces jointes", resourceValueNode(action)]
