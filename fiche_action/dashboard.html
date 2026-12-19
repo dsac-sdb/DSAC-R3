@@ -4381,7 +4381,11 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     if (selected) {
       renderDetails(selected);
     } else {
-      elements.actionHeader.replaceChildren(make("div", "empty-state", "Aucune action sélectionnée."));
+      // Grist ne transmet pas une action hors de la visibilité de l'agent : sur
+      // la page fiche, un permalien vers elle aboutit ici.
+      elements.actionHeader.replaceChildren(make("div", "empty-state", MODE_FICHE
+        ? "Aucune action à afficher : elle n’existe pas, ou elle est hors de votre visibilité."
+        : "Aucune action sélectionnée."));
       elements.actionFacts.replaceChildren();
       elements.resourceList.replaceChildren();
       elements.actionGroups.replaceChildren();

@@ -2203,6 +2203,18 @@
     return state.actions.get(Number(validScalar(suggestion.tache))) || null;
   }
 
+  // Grist ne transmet pas une action hors de la visibilité de l'agent, mais la
+  // suggestion garde son numéro : rattachée quand même, simplement illisible.
+  function tacheId(suggestion) {
+    return Number(validScalar(suggestion.tache)) || 0;
+  }
+
+  function actionMasquee(suggestion) {
+    return Boolean(tacheId(suggestion)) && !linkedAction(suggestion);
+  }
+
+  const HORS_VISIBILITE = "hors de votre visibilité";
+
   // Les suggestions déposées avant la colonne titre gardent leur première ligne.
   function title(suggestion) {
     const titre = String(validScalar(suggestion.titre) || "").trim();
@@ -2276,8 +2288,8 @@
       if (!new Set(["open", "all"]).has(status) && suggestion.statut !== status) return false;
       if (object && !rawTokens(suggestion.objet).includes(object)) return false;
       if (author && String(validScalar(suggestion.author) || "") !== author) return false;
-      if (link === "linked" && !linkedAction(suggestion)) return false;
-      if (link === "orphan" && linkedAction(suggestion)) return false;
+      if (link === "linked" && !tacheId(suggestion)) return false;
+      if (link === "orphan" && tacheId(suggestion)) return false;
       if (terms.length) {
         const haystack = searchText(suggestion);
         if (!terms.every(term => haystack.includes(term))) return false;
@@ -2375,7 +2387,7 @@
       meta.appendChild(make("span", "", metaValue(agentLabel(suggestion.author))));
       meta.appendChild(make("span", "", metaValue(formatDate(suggestion.date))));
       meta.appendChild(make("span", "", metaValue(validScalar(suggestion.statut))));
-      if (linkedAction(suggestion)) meta.appendChild(make("span", "", "Action rattachée"));
+      if (tacheId(suggestion)) meta.appendChild(make("span", "", "Action rattachée"));
       button.appendChild(meta);
       button.addEventListener("click", () => {
         state.selectedId = suggestion.id;
@@ -2422,11 +2434,16 @@
     ]));
     elements.detailGroups.appendChild(infoGroup("Suivi", [
       ["Statut", textValueNode(suggestion.statut)],
-      ["Action rattachée", textValueNode(linkedAction(suggestion) ? "Oui" : "Non")],
+      ["Action rattachée", textValueNode(actionMasquee(suggestion)
+        ? `Oui — action #${tacheId(suggestion)}, ${HORS_VISIBILITE}`
+        : linkedAction(suggestion) ? "Oui" : "Non")],
       ["Suites données", textValueNode(suggestion.suites)]
     ]));
     const action = linkedAction(suggestion);
-    elements.detailGroups.appendChild(infoGroup("Action rattachée", [
+    elements.detailGroups.appendChild(infoGroup("Action rattachée", actionMasquee(suggestion) ? [
+      // Pas textValueNode : il prend une chaîne en « # » pour une erreur Grist.
+      ["Action", make("span", "", `#${tacheId(suggestion)} — ${HORS_VISIBILITE}`)]
+    ] : [
       ["Titre", textValueNode(action?.Titre)],
       ["Avancement", textValueNode(action ? referenceLabel(action.Avancement) : null)],
       ["Responsable", textValueNode(action ? agentLabel(action.Responsable) : null)],
@@ -2449,8 +2466,16 @@
   function renderLinked(suggestion) {
     const action = linkedAction(suggestion);
     elements.linkedList.replaceChildren();
-    elements.linkedCount.textContent = action ? "1" : "0";
-    elements.emptyLinked.hidden = Boolean(action);
+    elements.linkedCount.textContent = tacheId(suggestion) ? "1" : "0";
+    elements.emptyLinked.hidden = Boolean(tacheId(suggestion));
+    if (actionMasquee(suggestion)) {
+      const card = make("article", "subaction-card");
+      card.appendChild(make("span", "action-kicker", `#${tacheId(suggestion)}`));
+      card.appendChild(make("p", "subaction-description",
+        `Action ${HORS_VISIBILITE} : son contenu n’est visible que des services auxquels elle est ouverte.`));
+      elements.linkedList.appendChild(card);
+      return;
+    }
     if (!action) return;
     const card = make("article", "subaction-card");
     card.style.setProperty("--status-color", actionStatusColor(action));
@@ -2675,16 +2700,21 @@
     fields.statut.value = validScalar(suggestion.statut) || "";
     fields.suites.value = validScalar(suggestion.suites) || "";
     const action = linkedAction(suggestion);
-    elements.linkedInput.value = action ? actionChoiceLabel(action) : "";
+    elements.linkedInput.value = action ? actionChoiceLabel(action)
+      : actionMasquee(suggestion) ? `#${tacheId(suggestion)} · ${HORS_VISIBILITE}` : "";
     elements.linkedInput.setCustomValidity("");
     elements.linkedHint.className = "";
     elements.linkedHint.textContent = "Choisissez une action existante dans la liste ; elle se crée depuis le pilotage des actions.";
   }
 
-  function readLinkedAction() {
+  function readLinkedAction(suggestion) {
     const raw = String(elements.linkedInput.value || "").trim();
     elements.linkedInput.setCustomValidity("");
     if (!raw) return 0;
+    // Un arbitre qui ne voit pas l'action rattachée la garde telle quelle :
+    // enregistrer la décision ne doit pas défaire le rattachement en silence.
+    const courant = tacheId(suggestion);
+    if (courant && Number(/^#(\d+)\b/.exec(raw)?.[1]) === courant) return courant;
     const id = parseActionId(raw);
     if (id) return id;
     // Saisie libre : on tolère un titre exact, sinon on refuse plutôt que de
@@ -2705,14 +2735,14 @@
     event.preventDefault();
     if (state.saving || !state.selectedId) return;
     const fields = elements.decisionForm.elements;
+    const suggestion = state.suggestions.find(item => item.id === state.selectedId);
     let tache;
     try {
-      tache = readLinkedAction();
+      tache = readLinkedAction(suggestion);
     } catch (error) {
       setNotice(`Décision non enregistrée : ${error?.message || error}`, true);
       return;
     }
-    const suggestion = state.suggestions.find(item => item.id === state.selectedId);
     const update = {};
     if ((validScalar(suggestion.statut) || "") !== fields.statut.value) update.statut = fields.statut.value || null;
     const suites = String(fields.suites.value || "").trim();
