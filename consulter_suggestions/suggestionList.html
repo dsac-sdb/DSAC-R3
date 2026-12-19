@@ -44,8 +44,8 @@
 <a class="r3-skip-link" href="#r3-main">Aller au contenu principal</a>
 <header id="r3-app-nav" class="r3-app-header">
   <span class="r3-app-brand" aria-label="Application DSAC R3">
-    <span class="r3-app-logo" aria-hidden="true">🛫</span>
-    <span class="r3-app-brand-label">DSAC • R3</span>
+    <span class="r3-app-logo" aria-hidden="true">DSAC</span>
+    <span class="r3-app-brand-label">R3</span>
   </span>
   <nav class="r3-nav" aria-label="Navigation principale">
     <details id="r3-nav-details" class="r3-nav-details">
@@ -124,7 +124,14 @@
     min-width: 0;
     font-weight: 800;
   }
-  .r3-app-logo { font-size: 16px; line-height: 1; }
+  /* Le petit logo d'origine, bleu et orange ; liseré clair pour se détacher
+     du bandeau, bleu lui aussi. */
+  .r3-app-logo {
+    display: grid; width: 40px; height: 30px; place-items: center;
+    border: 1px solid rgb(255 255 255 / .55); border-radius: 2px;
+    background: linear-gradient(135deg, #164194 0 68%, #ea5b0c 68% 100%);
+    color: #ffffff; font-size: 10px; font-weight: 800; letter-spacing: .05em; line-height: 1;
+  }
   .r3-app-brand-label { font-size: 15px; letter-spacing: .02em; white-space: nowrap; }
   .r3-nav { justify-self: start; min-width: 0; }
   .r3-nav-details { position: relative; }
@@ -640,19 +647,6 @@
         <section id="description-block" class="description-block"></section>
       </article>
 
-      <!-- Création d'une action sur place : le formulaire prend la place de la
-           fiche en lecture jusqu'à Enregistrer ou Annuler. -->
-      <form id="edit-form" class="panel inline-editor" novalidate hidden aria-labelledby="edit-dialog-title">
-        <div class="r3-edit-bar">
-          <div class="r3-edit-bar-title"><strong id="edit-dialog-title">Créer une action</strong><small>Création en cours — enregistrez ou annulez pour revenir à la fiche.</small></div>
-          <div class="r3-edit-bar-actions">
-            <button id="cancel-edit" class="button button-secondary" type="button">Annuler</button>
-            <button id="save-edit" class="button button-primary" type="submit">Créer et rattacher</button>
-          </div>
-        </div>
-        <div id="edit-grid" class="edit-grid"></div>
-      </form>
-
       <section id="decision-panel" class="panel subactions-panel" aria-labelledby="decision-title">
         <div class="panel-heading">
           <div>
@@ -676,11 +670,10 @@
               <label for="linked-action">Action rattachée</label>
               <input id="linked-action" name="tache" type="text" list="actions-list" autocomplete="off"
                 placeholder="Tapez un titre d’action, ou laissez vide pour ne rien rattacher" />
-              <small id="linked-hint">Choisissez une action proposée par la liste, ou créez-en une.</small>
+              <small id="linked-hint">Choisissez une action existante dans la liste ; elle se crée depuis le pilotage des actions.</small>
             </div>
           </div>
           <footer class="dialog-actions">
-            <button id="create-action" class="button button-secondary" type="button">Créer une action…</button>
             <button id="save-decision" class="button button-primary" type="submit">Enregistrer la décision</button>
           </footer>
         </form>
@@ -1713,15 +1706,8 @@
     linkedHint: document.getElementById("linked-hint"),
     actionsList: document.getElementById("actions-list"),
     saveDecision: document.getElementById("save-decision"),
-    createAction: document.getElementById("create-action"),
     filtersPanel: document.getElementById("filters-panel"),
     portfolioPanel: document.getElementById("portfolio-panel"),
-    detailOverview: document.getElementById("detail-overview"),
-    decisionPanel: document.getElementById("decision-panel"),
-    editForm: document.getElementById("edit-form"),
-    editGrid: document.getElementById("edit-grid"),
-    cancelEdit: document.getElementById("cancel-edit"),
-    saveEdit: document.getElementById("save-edit"),
     addSuggestion: document.getElementById("add-suggestion"),
     createDialog: document.getElementById("create-dialog"),
     createForm: document.getElementById("create-form"),
@@ -1753,9 +1739,7 @@
     objetChoices: [],
     files: [],
     loading: false,
-    saving: false,
-    // null hors edition ; { differe } pendant la creation d'une action sur place.
-    edition: null
+    saving: false
   };
 
   // Helpers communs aux widgets Pilotage des actions, Annuaire R3 et Documents du MCT.
@@ -2312,18 +2296,7 @@
     elements.linkFilter.value = "";
   }
 
-  // Pendant l'edition sur place, la fiche est figee : un changement de selection
-  // ou un rendu demande entre-temps (curseur Grist, droits, rechargement)
-  // changerait la suggestion a rattacher ou reafficherait la fiche en lecture.
-  // On note la demande ; fermerEdition la rejoue.
-  function differerSiEdition() {
-    if (!state.edition) return false;
-    state.edition.differe = true;
-    return true;
-  }
-
   function appliquerSuggestionDemandee(reveler = true) {
-    if (differerSiEdition()) return false;
     const id = Number(state.requestedId);
     if (!Number.isInteger(id) || id <= 0 || !state.suggestions.some(suggestion => suggestion.id === id)) return false;
     // Au premier chargement on ne sait pas distinguer un permalien du curseur
@@ -2505,7 +2478,6 @@
   }
 
   function renderPage() {
-    if (differerSiEdition()) return;
     const suggestions = filteredSuggestions();
     if (!suggestions.some(s => s.id === state.selectedId)) {
       // Sur la page fiche, se rabattre sur la première suggestion afficherait
@@ -2706,7 +2678,7 @@
     elements.linkedInput.value = action ? actionChoiceLabel(action) : "";
     elements.linkedInput.setCustomValidity("");
     elements.linkedHint.className = "";
-    elements.linkedHint.textContent = "Choisissez une action proposée par la liste, ou créez-en une.";
+    elements.linkedHint.textContent = "Choisissez une action existante dans la liste ; elle se crée depuis le pilotage des actions.";
   }
 
   function readLinkedAction() {
@@ -2723,7 +2695,7 @@
     elements.linkedHint.className = "warn";
     elements.linkedHint.textContent = matches.length
       ? `Plusieurs actions portent ce titre : choisissez-en une dans la liste (elle commence par #${matches[0].id}).`
-      : "Aucune action ne correspond. Choisissez-en une dans la liste, ou créez-en une.";
+      : "Aucune action ne correspond. Choisissez-en une dans la liste ; une nouvelle action se crée depuis le pilotage.";
     elements.linkedInput.setCustomValidity("Action inconnue.");
     elements.linkedInput.reportValidity();
     throw new Error("L’action rattachée doit être choisie dans la liste.");
@@ -2771,44 +2743,6 @@
     }
   }
 
-  // Formulaire de création identique à « Créer une action », piloté par l'éditeur
-  // générique partagé.
-  const actionFields = [
-    { key: "Titre", label: "Titre", type: "text", required: true, span: 2 },
-    { key: "Description", label: "Description", type: "textarea", span: 2 },
-    { key: "Avancement", label: "Avancement", type: "ref", options: () => referencesFor("Avancement") },
-    { key: "Responsable", label: "Responsable", type: "ref", options: () => agentChoices() },
-    { key: "Priorite", label: "Priorité", type: "choice", options: ["Important", "Moyen", "Faible"] },
-    { key: "Estimation_charge", label: "Estimation de charge", type: "ref", options: () => referencesFor("Estimation charge") },
-    { key: "Instance_de_pilotage", label: "Instance de pilotage", type: "ref", options: () => referencesFor("Instance de pilotage"), span: 2 },
-    { key: "Prochaine_echeance", label: "Prochaine échéance", type: "date" },
-    { key: "Echeance_finale", label: "Échéance finale", type: "date" },
-    { key: "Elements_du_MCT_concerne", label: "Documents du MCT concernés", type: "mct", span: 2 },
-    { key: "Action_parente", label: "Action parente", type: "ref", options: () => actionParentChoices(), span: 2 },
-    // Vide = aucune restriction, convention retenue a l'import des plans.
-    { key: "Visibilite", label: "Visibilité", type: "reflist", options: () => referencesFor("Service"), span: 2 }
-  ];
-
-  let editorControls = null;
-  let editorSnapshot = null;
-
-  function referencesFor(domain) {
-    return [...state.references.values()]
-      .filter(row => normalize(row.Domaine) === normalize(domain) && row.Actif !== false)
-      .map(row => ({ value: row.id, label: String(row.Libelle || row.Code || `Référence #${row.id}`), order: Number(row.Ordre) || 999 }))
-      .sort((left, right) => left.order - right.order || collator.compare(left.label, right.label));
-  }
-
-  function agentChoices() {
-    return [...state.agents.values()]
-      .filter(agent => agent.Actif !== false && agent.Email)
-      .map(agent => ({ value: agent.id, label: String(agent.Email) }))
-      .sort((left, right) => collator.compare(left.label, right.label));
-  }
-
-  // Contrôle MCT repris de « Modifier l'action » : bulles + autocomplétion sur le
-  // code et le titre. Une liste déroulante de plusieurs centaines de documents
-  // était inutilisable.
   function mctRefList(input) {
     input.setCustomValidity("");
     const ids = [...mctSelection(input)];
@@ -2927,109 +2861,6 @@
     });
   }
 
-  function actionParentChoices() {
-    return state.actionChoices
-      .filter(choice => !choice.child)
-      .map(choice => ({ value: choice.id, label: choice.label }));
-  }
-
-  // Ce qui changerait de fiche pendant l'edition : la liste (et son bouton
-  // d'ajout), les filtres et l'actualisation. L'arbitrage aussi : ses statut et
-  // suites partent avec l'action creee, ils ne doivent pas bouger entre-temps,
-  // comme sous l'ancienne boite modale. inert est natif : ni clic, ni focus.
-  function zonesFigees() {
-    return [elements.portfolioPanel, elements.filtersPanel, elements.addSuggestion, elements.decisionPanel];
-  }
-
-  function ouvrirEdition() {
-    state.edition = { differe: false };
-    elements.editForm.hidden = false;
-    elements.detailOverview.hidden = true;
-    zonesFigees().forEach(zone => { zone.inert = true; });
-    elements.editForm.scrollIntoView({ block: "start" });
-    elements.editGrid.querySelector("input, select, textarea")?.focus();
-  }
-
-  function fermerEdition() {
-    const edition = state.edition;
-    if (!edition) return;
-    state.edition = null;
-    elements.editForm.hidden = true;
-    elements.detailOverview.hidden = false;
-    zonesFigees().forEach(zone => { zone.inert = false; });
-    elements.createAction.focus();
-    if (edition.differe) {
-      appliquerSuggestionDemandee();
-      renderPage();
-    }
-  }
-
-  function openActionCreator() {
-    const suggestion = state.suggestions.find(item => item.id === state.selectedId);
-    if (!suggestion) return;
-    editorControls = buildEditorGrid(elements.editGrid, actionFields);
-    // Titre et description préremplis depuis la suggestion : c'est le point de
-    // départ de l'action, l'arbitre reste libre de les réécrire.
-    editorSnapshot = fillEditorGrid(editorControls, {
-      Titre: title(suggestion),
-      Description: validScalar(suggestion.description) || ""
-    });
-    elements.saveEdit.disabled = false;
-    elements.saveEdit.textContent = "Créer et rattacher";
-    ouvrirEdition();
-  }
-
-  async function submitActionCreation(event) {
-    event.preventDefault();
-    if (state.saving || !state.selectedId || !editorControls) return;
-    if (!elements.editForm.checkValidity()) {
-      elements.editForm.reportValidity();
-      return;
-    }
-    let payload;
-    try {
-      payload = readEditorGrid(editorControls, editorSnapshot);
-    } catch (error) {
-      setNotice(`Création impossible : ${error?.message || error}`, true);
-      return;
-    }
-
-    state.saving = true;
-    elements.saveEdit.disabled = true;
-    elements.saveEdit.textContent = "Création…";
-    const suggestionId = state.selectedId;
-    const fields = elements.decisionForm.elements;
-    try {
-      const created = await grist.docApi.applyUserActions([["AddRecord", "Actions", null, {
-        ...payload,
-        Date_de_creation: dateToGrist(localToday())
-      }]]);
-      const returned = created?.retValues?.[0];
-      const actionId = Number(typeof returned === "object" ? returned?.id : returned);
-      if (!Number.isFinite(actionId)) throw new Error("Grist n’a pas renvoyé le Row ID de l’action créée.");
-
-      const update = { tache: actionId };
-      if (fields.statut.value) update.statut = fields.statut.value;
-      if (String(fields.suites.value || "").trim()) update.suites = fields.suites.value.trim();
-      await grist.docApi.applyUserActions([["UpdateRecord", "Suggestions", suggestionId, update]]);
-
-      fermerEdition();
-      await loadData();
-      setNotice(`Action #${actionId} créée et rattachée à la suggestion #${suggestionId}.`);
-    } catch (error) {
-      setNotice(`Création impossible : ${error?.message || error}`, true);
-    } finally {
-      state.saving = false;
-      elements.saveEdit.disabled = false;
-      elements.saveEdit.textContent = "Créer et rattacher";
-    }
-  }
-
-  function localToday() {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  }
-
   async function loadData() {
     if (state.loading) return;
     state.loading = true;
@@ -3108,9 +2939,6 @@
     .forEach(select => select.addEventListener("change", renderApresFiltre));
   elements.refresh.addEventListener("click", loadData);
   elements.decisionForm.addEventListener("submit", saveDecision);
-  elements.createAction.addEventListener("click", openActionCreator);
-  elements.editForm.addEventListener("submit", submitActionCreation);
-  elements.cancelEdit.addEventListener("click", fermerEdition);
   elements.linkedInput.addEventListener("input", () => {
     elements.linkedInput.setCustomValidity("");
     elements.linkedHint.className = "";

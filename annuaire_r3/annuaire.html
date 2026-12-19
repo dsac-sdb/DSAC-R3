@@ -44,8 +44,8 @@
 <a class="r3-skip-link" href="#r3-main">Aller au contenu principal</a>
 <header id="r3-app-nav" class="r3-app-header">
   <span class="r3-app-brand" aria-label="Application DSAC R3">
-    <span class="r3-app-logo" aria-hidden="true">🛫</span>
-    <span class="r3-app-brand-label">DSAC • R3</span>
+    <span class="r3-app-logo" aria-hidden="true">DSAC</span>
+    <span class="r3-app-brand-label">R3</span>
   </span>
   <nav class="r3-nav" aria-label="Navigation principale">
     <details id="r3-nav-details" class="r3-nav-details">
@@ -124,7 +124,14 @@
     min-width: 0;
     font-weight: 800;
   }
-  .r3-app-logo { font-size: 16px; line-height: 1; }
+  /* Le petit logo d'origine, bleu et orange ; liseré clair pour se détacher
+     du bandeau, bleu lui aussi. */
+  .r3-app-logo {
+    display: grid; width: 40px; height: 30px; place-items: center;
+    border: 1px solid rgb(255 255 255 / .55); border-radius: 2px;
+    background: linear-gradient(135deg, #164194 0 68%, #ea5b0c 68% 100%);
+    color: #ffffff; font-size: 10px; font-weight: 800; letter-spacing: .05em; line-height: 1;
+  }
   .r3-app-brand-label { font-size: 15px; letter-spacing: .02em; white-space: nowrap; }
   .r3-nav { justify-self: start; min-width: 0; }
   .r3-nav-details { position: relative; }
