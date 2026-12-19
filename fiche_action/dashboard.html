@@ -1667,7 +1667,12 @@
   .edit-volet > summary::before { align-self: center; color: var(--muted); font-size: 10px; content: "▶"; transition: rotate .12s; }
   .edit-volet[open] > summary::before { rotate: 90deg; }
   .edit-volet > summary > div { margin-right: auto; }
-  .edit-volet:not([open]) > summary { padding-bottom: 4px; }
+  /* Un cadre par volet, comme en lecture : description, pièces jointes et
+     sous-actions ne se confondent plus. */
+  .edit-volet { gap: 0; padding: 0; border: 1px solid var(--r3-border, #d5dce5); border-radius: 2px; background: #ffffff; }
+  .edit-volet > summary { gap: 10px; padding: 8px 12px; border-top: 0; }
+  .edit-volet > :not(summary) { margin: 0 12px 10px; }
+  .edit-volet > .resource-edit-list:empty { display: none; }
   .mention { padding: 0 3px; border-radius: 2px; background: #e8eef7; color: #0f468c; font-weight: 600; }
 
   .action-item-head { display: flex; align-items: flex-start; gap: 7px; }
