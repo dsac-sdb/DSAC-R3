@@ -7,6 +7,15 @@
 <script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
 </head>
 <body>
+<script>
+  // Thème choisi dans les préférences (notification-preferences.js écrit la
+  // même clé), posé avant le premier rendu pour éviter un éclair clair. Sans
+  // choix, l'attribut reste absent et la page suit l'apparence de Grist.
+  try {
+    const theme = window.localStorage.getItem("r3-theme");
+    if (theme === "light" || theme === "dark") document.documentElement.dataset.r3Theme = theme;
+  } catch (_) { /* stockage refusé : apparence de Grist */ }
+</script>
 <style id="r3-design-tokens">
   :root {
     --r3-font: Marianne, "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -39,6 +48,51 @@
     --r3-focus: #000000;
     --r3-surface-hover: #e5e5e5;
   }
+
+  /* Choix explicite dans les préférences. Les valeurs sont posées en dur : les
+     variables de Grist suivent l'apparence de Grist, pas ce choix. color-scheme
+     est !important parce que l'API de Grist le fixe en style en ligne. */
+  :root[data-r3-theme="light"] {
+    color-scheme: light !important;
+    --r3-text: #14243a;
+    --r3-text-muted: #5c6b7d;
+    --r3-border: #c8d2df;
+    --r3-surface: #ffffff;
+    --r3-surface-soft: #f2f5f9;
+    --r3-surface-hover: #e8eef6;
+    --r3-primary: #0f468c;
+    --r3-primary-text: #ffffff;
+    --r3-danger: #b40000;
+    --r3-focus: #0f468c;
+  }
+
+  /* Mode sombre : choisi, ou hérité de Grist faute de choix. Seules les couleurs
+     passées par une variable basculent — une couleur restée claire en sombre
+     est écrite en dur dans la feuille d'un widget. Les variables --green-soft
+     et suivantes sont celles des widgets (Pilotage, Annuaire, MCT, Suggestions,
+     Préférences) : le sélecteur, plus précis que leur :root, l'emporte. */
+  :root[data-r3-theme="dark"],
+  :root[data-grist-appearance="dark"]:not([data-r3-theme]) {
+    color-scheme: dark !important;
+    --r3-text: #e3e9f1;
+    --r3-text-muted: #9fadbd;
+    --r3-border: #3a4859;
+    --r3-surface: #1a2330;
+    --r3-surface-soft: #121924;
+    --r3-surface-hover: #24324a;
+    --r3-primary: #7ea8e6;
+    --r3-primary-text: #0d1726;
+    --r3-danger: #ff8f87;
+    --r3-focus: #9cc0ff;
+    --blue-mid: #8fb0dc;
+    --green-ink: #9fd66a;
+    --green-soft: #1f3418;
+    --orange-soft: #432317;
+    --yellow-ink: #f0c35a;
+    --yellow-soft: #3b3014;
+    --red-soft: #45201f;
+    --grey: #8d9bab;
+  }
 </style>
 
 <a class="r3-skip-link" href="#r3-main">Aller au contenu principal</a>
@@ -70,6 +124,8 @@
       <a id="r3-bell-page" class="r3-bell-page" target="_top">Toutes les notifications</a>
     </div>
   </div>
+  <a id="r3-preferences" class="r3-bell-button r3-preferences" target="_top"
+    title="Préférences" aria-label="Préférences" hidden><span aria-hidden="true">⚙️</span></a>
   <a id="r3-open-grist" class="r3-open-grist" target="_top" hidden>
     <span aria-hidden="true">↗</span><span class="r3-open-grist-label">Ouvrir dans Grist</span>
   </a>
@@ -217,6 +273,8 @@
     font-size: 17px;
     cursor: pointer;
   }
+  .r3-preferences { text-decoration: none; }
+  .r3-preferences[aria-current="page"] { background: rgb(255 255 255 / .14); }
   .r3-bell-button:hover { background: rgb(255 255 255 / .14); }
   .r3-bell-button:focus-visible {
     outline: 3px solid var(--r3-focus);
@@ -1427,7 +1485,8 @@
     bellPanel: document.getElementById("r3-bell-panel"),
     bellList: document.getElementById("r3-bell-list"),
     bellEmpty: document.getElementById("r3-bell-empty"),
-    bellPage: document.getElementById("r3-bell-page")
+    bellPage: document.getElementById("r3-bell-page"),
+    preferences: document.getElementById("r3-preferences")
   };
   const state = {
     documentBase: null,
@@ -1534,7 +1593,17 @@
     // plafond de liens, l'en-tête reste compact quel que soit leur nombre.
     const pages = views.menuForCapabilities(state.resolvedManifest, state.capabilities)
       .filter(page => page.status === "resolved");
-    elements.list.replaceChildren(...pages.map(createNavLink));
+    // Les préférences sortent du menu : icône permanente à côté de la cloche.
+    const preferences = pages.find(page => page.key === "preferences");
+    elements.list.replaceChildren(...pages.filter(page => page !== preferences).map(createNavLink));
+    if (elements.preferences) {
+      elements.preferences.hidden = !preferences;
+      if (preferences) {
+        elements.preferences.href = views.pageUrl(state.documentBase, preferences.viewRef, document.referrer);
+        if (preferences.viewRef === state.currentViewRef) elements.preferences.setAttribute("aria-current", "page");
+        elements.preferences.addEventListener("click", rememberNavigationStart);
+      }
+    }
     const current = pages.find(page => page.viewRef === state.currentViewRef);
     if (elements.navCurrent) elements.navCurrent.textContent = current ? current.label : "Navigation";
     if (elements.navCurrentEmoji) elements.navCurrentEmoji.textContent = current ? current.emoji : "🧭";
