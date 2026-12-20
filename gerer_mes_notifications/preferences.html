@@ -30,6 +30,34 @@
     --r3-accent: #f24b0f;
     --r3-danger: var(--grist-theme-error-text, #b40000);
     --r3-focus: var(--grist-theme-control-primary-bg, #0f468c);
+    /* Couleurs autrefois écrites en dur dans les widgets : la valeur claire est
+       celle d'origine, le mode sombre les redéfinit plus bas. */
+    --r3-border-strong: #9aa8b6;
+    --r3-border-subtle: #e3e8ee;
+    --r3-surface-subtle: #fafbfd;
+    --r3-surface-muted: #eef1f5;
+    --r3-surface-tint: #eef3f9;
+    --r3-surface-selected: #e8eef7;
+    --r3-avatar-bg: #dce9f7;
+    --r3-track: #c9d1dc;
+    --r3-accent-soft: #fde8e0;
+    --r3-primary-wash: rgba(15, 70, 140, .12);
+    --r3-text-label: #33465e;
+    --r3-text-accent: #2c4a70;
+    --r3-danger-text: #b60d03;
+    --r3-danger-ink: #8c0a02;
+    --r3-danger-border: #d8aaa7;
+    --r3-warning-text: #8a5d00;
+    --r3-warning-ink: #b83a0b;
+    /* Couleurs de statut (avancement, impact, suggestion), posées par les
+       scripts dans --status-color. */
+    --r3-status-green: #57BC02;
+    --r3-status-grey: #8a99a8;
+    --r3-status-navy: #0F468C;
+    --r3-status-orange: #F24B0F;
+    --r3-status-yellow: #E8A100;
+    --r3-status-blue: #4971A6;
+    --r3-status-red: #EA1105;
     --r3-space-1: 4px;
     --r3-space-2: 8px;
     --r3-space-3: 12px;
@@ -67,8 +95,10 @@
   }
 
   /* Mode sombre : choisi, ou hérité de Grist faute de choix. Seules les couleurs
-     passées par une variable basculent — une couleur restée claire en sombre
-     est écrite en dur dans la feuille d'un widget. Les variables --green-soft
+     passées par une variable basculent ; restent fixes, à dessein, le bandeau
+     bleu (barre de menu, logo, bandeau d'origine des widgets), les ombres et le
+     voile des boîtes modales. Une autre couleur restée claire en sombre est
+     écrite en dur et doit devenir une variable. Les variables --green-soft
      et suivantes sont celles des widgets (Pilotage, Annuaire, MCT, Suggestions,
      Préférences) : le sélecteur, plus précis que leur :root, l'emporte. */
   :root[data-r3-theme="dark"],
@@ -84,6 +114,30 @@
     --r3-primary-text: #0d1726;
     --r3-danger: #ff8f87;
     --r3-focus: #9cc0ff;
+    --r3-border-strong: #55677c;
+    --r3-border-subtle: #2a3646;
+    --r3-surface-subtle: #1e2836;
+    --r3-surface-muted: #19212c;
+    --r3-surface-tint: #1f2b3b;
+    --r3-surface-selected: #263a57;
+    --r3-avatar-bg: #2a4160;
+    --r3-track: #3a4859;
+    --r3-accent-soft: #432317;
+    --r3-primary-wash: rgba(126, 168, 230, .18);
+    --r3-text-label: #c3cedb;
+    --r3-text-accent: #b9cff0;
+    --r3-danger-text: #ff8f87;
+    --r3-danger-ink: #ff9c93;
+    --r3-danger-border: #7a3b38;
+    --r3-warning-text: #f0c35a;
+    --r3-warning-ink: #f5a37f;
+    --r3-status-green: #7fd13b;
+    --r3-status-grey: #8d9bab;
+    --r3-status-navy: #7ea8e6;
+    --r3-status-orange: #ff7a45;
+    --r3-status-yellow: #f0b429;
+    --r3-status-blue: #8fb0dc;
+    --r3-status-red: #ff6b61;
     --blue-mid: #8fb0dc;
     --green-ink: #9fd66a;
     --green-soft: #1f3418;
@@ -493,7 +547,10 @@
   /* Barre unique (maquette) : le titre de page est déjà dans le bandeau.
      Recherche, filtres et compteurs tiennent sur une bande blanche pleine
      largeur ; la liste devient une colonne de lignes plates. */
-  body.r3-shell-ready .dashboard-shell { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0 0 12px; }
+  /* align-content: start — le widget garde min-height: 100vh ; sans lui, une
+     page au contenu court répartissait le vide sur les rangées, et la bande des
+     filtres s'étirait au-dessus de ses champs. */
+  body.r3-shell-ready .dashboard-shell { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; padding: 0 0 12px; }
   /* Les boîtes modales sont exclues : leur centrage tient à margin: auto. */
   body.r3-shell-ready .dashboard-shell > :not(dialog) { grid-column: 1 / -1; margin-inline: 12px; }
   body.r3-shell-ready .dashboard-shell > .filters-panel { grid-column: 1; grid-row: 1; }
@@ -521,9 +578,9 @@
   body.r3-shell-ready .portfolio-panel .section-number { display: none; }
   body.r3-shell-ready .portfolio-panel .panel-heading h2 { font-size: 13px; }
   body.r3-shell-ready .action-list { gap: 0; }
-  body.r3-shell-ready .action-item { padding: 9px 14px; border: 0; border-bottom: 1px solid var(--r3-border-subtle, #e3e8ee); }
+  body.r3-shell-ready .action-item { padding: 9px 14px; border: 0; border-bottom: 1px solid var(--r3-border-subtle); }
   body.r3-shell-ready :is(.action-item, .action-header)::before { display: none; }
-  body.r3-shell-ready .action-item.selected { background: #e8eef7; box-shadow: inset 3px 0 0 var(--r3-primary); }
+  body.r3-shell-ready .action-item.selected { background: var(--r3-surface-selected); box-shadow: inset 3px 0 0 var(--r3-primary); }
   @media (max-width: 720px) {
     body.r3-shell-ready .dashboard-shell > .hero { grid-column: 1 / -1; grid-row: auto; padding-left: 16px; }
   }
@@ -712,7 +769,7 @@
   .rule-label strong { font-size: 12px; font-weight: 650; }
   .rule-label small { color: var(--muted); font-size: 10px; line-height: 1.45; }
   .badge { padding: 3px 8px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); font-size: 9px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
-  .badge[data-kind="demande"] { background: #fde8e0; color: var(--orange); }
+  .badge[data-kind="demande"] { background: var(--r3-accent-soft); color: var(--orange); }
 
   .empty { padding: 18px; color: var(--muted); font-size: 12px; text-align: center; }
 
