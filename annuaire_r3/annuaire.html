@@ -3074,8 +3074,8 @@
   }
 
   // La grille se remplit ligne par ligne sur deux colonnes : l'ordre ci-dessous
-  // place « Agent actif » à droite du courriel, et les deux cases de rôle juste
-  // au-dessus des champs que « Formateur / évaluateur » fait apparaître.
+  // place « Agent actif » à droite du courriel, et « Formateur / évaluateur »
+  // juste avant les champs qu'elle fait apparaître.
   const editorFields = [
     { key: "Email", label: "Courriel", type: "text", required: true, verrou: "habilitant" },
     { key: "Actif", label: "Agent actif", type: "bool", verrou: "habilitant" },
@@ -3086,9 +3086,9 @@
     { key: "Encadrement", label: "Encadrement", type: "reflist", options: () => referencesFor("Encadrement"), verrou: "habilitant" },
     { key: "Membres_d_un_reseau", label: "Réseaux", type: "reflist", options: () => referencesFor("Réseau") },
     { key: "Correspondant_Evenements", label: "Correspondant Évènements", type: "choicelist", options: ["Titulaire", "Suppléant"] },
-    { key: "Intervenant_en_formation_initiale", label: "Intervenant en formation initiale", type: "reflist", options: () => referencesFor("Formation initiale") },
     { key: "Administrateur_METEOR", label: "Administrateur METEOR", type: "bool" },
     { key: "Formateur_Evaluateur", label: "Formateur / évaluateur", type: "bool" },
+    { key: "Intervenant_en_formation_initiale", label: "Intervenant en formation initiale", type: "reflist", options: () => referencesFor("Formation initiale") },
     { key: "Date_de_premiere_qualification", label: "Première qualification", type: "date" },
     { key: "Date_de_la_premiere_formation_initale_dispensee", label: "1re formation dispensée", type: "date" },
     { key: "Formateur_evaluateur_actions_de_surveillance_en_double", label: "Évaluateur en double sur", type: "reflist", options: () => referencesFor("Acte") },
@@ -3100,6 +3100,7 @@
   // que lorsque la case est cochée. Décocher ne les vide pas — seuls les champs
   // touchés partent dans l'UpdateRecord.
   const TRAINER_ONLY = [
+    "Intervenant_en_formation_initiale",
     "Date_de_premiere_qualification",
     "Date_de_la_premiere_formation_initale_dispensee",
     "Formateur_evaluateur_actions_de_surveillance_en_double",
