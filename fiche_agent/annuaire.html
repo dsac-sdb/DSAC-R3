@@ -2983,6 +2983,11 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
       ["Correspondant Évènements", chipValues(rawTokens(agent.Correspondant_Evenements))],
       ["Administrateur METEOR", boolValueNode(agent.Administrateur_METEOR)]
     ]));
+    // Comme dans le formulaire : sans la case formateur, ni le bloc ni la
+    // justification de dérogation ne s'affichent, même si des valeurs restent.
+    const formateur = agent.Formateur_Evaluateur === true;
+    elements.description.hidden = !formateur;
+    if (!formateur) return;
     elements.detailGroups.appendChild(infoGroup("Formation et évaluation", [
       ["Formateur / évaluateur", boolValueNode(agent.Formateur_Evaluateur)],
       ["Formation initiale", chipValues(refLabels(agent.Intervenant_en_formation_initiale))],
