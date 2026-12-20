@@ -494,7 +494,8 @@
      Recherche, filtres et compteurs tiennent sur une bande blanche pleine
      largeur ; la liste devient une colonne de lignes plates. */
   body.r3-shell-ready .dashboard-shell { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0 0 12px; }
-  body.r3-shell-ready .dashboard-shell > * { grid-column: 1 / -1; margin-inline: 12px; }
+  /* Les boîtes modales sont exclues : leur centrage tient à margin: auto. */
+  body.r3-shell-ready .dashboard-shell > :not(dialog) { grid-column: 1 / -1; margin-inline: 12px; }
   body.r3-shell-ready .dashboard-shell > .filters-panel { grid-column: 1; grid-row: 1; }
   body.r3-shell-ready .dashboard-shell > .hero { grid-column: 2; grid-row: 1; }
   body.r3-shell-ready .dashboard-shell > :is(.hero, .filters-panel) {
