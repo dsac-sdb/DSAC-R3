@@ -2996,8 +2996,10 @@
     });
   }
 
-  function renderMetrics() {
-    const active = state.agents.filter(isActive);
+  // Les compteurs suivent les filtres : ils décrivent la liste affichée.
+  // ponytail: une fiche épinglée par permalien hors filtres y compte (une unité au plus).
+  function renderMetrics(agents) {
+    const active = agents.filter(isActive);
     const services = new Set(active.map(agent => validScalar(agent.Service)).filter(Boolean));
     elements.total.textContent = active.length.toLocaleString("fr-FR");
     elements.services.textContent = services.size.toLocaleString("fr-FR");
@@ -3181,6 +3183,7 @@
       return;
     }
     const agents = filteredAgents();
+    renderMetrics(agents);
     if (!agents.some(agent => agent.id === state.selectedId)) {
       // Sur la page fiche, se rabattre sur le premier agent afficherait une
       // fiche que personne n'a demandée : mieux vaut l'état vide.
@@ -3638,7 +3641,6 @@
       }
 
       renderFilterOptions();
-      renderMetrics();
       // Un chargement qui aboutit pendant l'édition laisse la demande à
       // fermerEdition, comme selectionnerDepuisGrist.
       if (!state.edition) appliquerAgentDemande(state.initialized);

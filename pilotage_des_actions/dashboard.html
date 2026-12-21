@@ -1001,16 +1001,16 @@
           <details id="comments-panel" class="panel comments-panel fiche-volet" open>
             <summary><h2>Commentaires</h2><strong id="parent-comment-count" class="count-badge">0</strong></summary>
             <div class="fiche-volet-corps">
-        <p id="comment-help" class="volet-aide" hidden>Pour commenter, passez l’action en modification.</p>
         <form id="parent-comment-form" class="comment-form" hidden>
           <label>
-            <span>Nouveau commentaire — enregistré avec l’action</span>
+            <span id="comment-label">Nouveau commentaire</span>
             <div class="autocomplete">
               <textarea name="contenu" rows="3" placeholder="Une information, une décision… @ suivi de trois lettres cite un agent, qui sera notifié."
                 aria-autocomplete="list" aria-controls="parent-mention-suggestions"></textarea>
               <div id="parent-mention-suggestions" class="autocomplete-menu" role="listbox" hidden></div>
             </div>
           </label>
+          <button id="post-comment" class="button button-primary" type="submit">Publier</button>
         </form>
         <div id="parent-comments" class="comments-list"></div>
             </div>
@@ -2477,7 +2477,8 @@
     parentCommentCount: document.getElementById("parent-comment-count"),
     parentComments: document.getElementById("parent-comments"),
     parentCommentForm: document.getElementById("parent-comment-form"),
-    commentHelp: document.getElementById("comment-help"),
+    commentLabel: document.getElementById("comment-label"),
+    postComment: document.getElementById("post-comment"),
     cascadeDialog: document.getElementById("cascade-dialog"),
     cascadeMessage: document.getElementById("cascade-message"),
     editForm: document.getElementById("edit-form"),
@@ -3435,8 +3436,10 @@
     addOption(select, id, `${referenceLabel(id) || `Référence #${id}`} — inactive`);
   }
 
-  function renderMetrics() {
-    const active = state.actions.filter(action => !isClosed(action));
+  // Les compteurs suivent les filtres : ils décrivent la liste affichée.
+  // ponytail: une fiche épinglée par permalien hors filtres y compte (une unité au plus).
+  function renderMetrics(actions) {
+    const active = actions.filter(action => !isClosed(action));
     const start = today();
     const horizon = new Date(start);
     horizon.setDate(horizon.getDate() + 30);
@@ -3449,7 +3452,7 @@
       if (deadline < start) overdue += 1;
       else if (deadline <= horizon) soon += 1;
     }
-    elements.total.textContent = state.actions.length.toLocaleString("fr-FR");
+    elements.total.textContent = actions.length.toLocaleString("fr-FR");
     elements.active.textContent = active.length.toLocaleString("fr-FR");
     elements.soon.textContent = soon.toLocaleString("fr-FR");
     elements.overdue.textContent = overdue.toLocaleString("fr-FR");
@@ -4478,8 +4481,59 @@
 
   function renderComments(action) {
     renderCommentList(elements.parentComments, elements.parentCommentCount, meaningfulComments(action.id), "Aucun commentaire sur cette action.");
-    elements.parentCommentForm.hidden = !state.edition;
-    elements.commentHelp.hidden = state.edition || !canManageActions();
+    // Une saisie commencée ne suit pas l'utilisateur sur une autre action : elle
+    // y serait publiée par erreur.
+    if (state.commentActionId !== action.id) {
+      elements.parentCommentForm.elements.contenu.value = "";
+      state.commentActionId = action.id;
+    }
+    afficherSaisieCommentaire();
+  }
+
+  // Tout agent actif qui voit l'action peut la commenter : la règle d'accès
+  // d'Actions_commentaires suit la visibilité de l'action (+CR), sans exiger la
+  // gestion des actions. Hors modification, « Publier » écrit tout de suite ;
+  // en modification, le commentaire part dans le lot de l'action (submitEditor).
+  function canComment() {
+    return Boolean(globalThis.R3AppShell?.capabilities?.active);
+  }
+
+  function afficherSaisieCommentaire() {
+    elements.parentCommentForm.hidden = !(state.edition || canComment());
+    elements.postComment.hidden = state.edition;
+    elements.commentLabel.textContent = state.edition
+      ? "Nouveau commentaire — enregistré avec l’action"
+      : "Nouveau commentaire";
+  }
+
+  async function publierCommentaire(event) {
+    event.preventDefault();
+    if (state.edition || state.saving) return;
+    const champ = elements.parentCommentForm.elements.contenu;
+    const contenu = champ.value.trim();
+    const actionId = state.selectedActionId;
+    if (!contenu || !actionId) {
+      setNotice("Le commentaire est vide.", true);
+      return;
+    }
+    state.saving = true;
+    elements.postComment.disabled = true;
+    try {
+      // Une seule écriture, donc insécable même si Grist recharge l'iframe.
+      await grist.docApi.applyUserActions([["AddRecord", "Actions_commentaires", null, {
+        Action_concernee: actionId,
+        Contenu: contenu,
+        Citations: ["L", ...commentCitations(contenu)]
+      }]]);
+      champ.value = "";
+      await loadData();
+      setNotice("Commentaire publié.");
+    } catch (error) {
+      setNotice(`Commentaire non publié : ${error?.message || error}`, true);
+    } finally {
+      state.saving = false;
+      elements.postComment.disabled = false;
+    }
   }
 
   function renderDetails(action) {
@@ -4493,6 +4547,7 @@
 
   function renderDashboard() {
     const actions = filteredActions();
+    renderMetrics(actions);
     if (!actions.some(action => action.id === state.selectedActionId)) {
       // Sur la page fiche, se rabattre sur la première action afficherait une
       // fiche que personne n'a demandée : mieux vaut l'état vide.
@@ -4978,14 +5033,14 @@
   // Édition sur place : le formulaire prend la place de la fiche. Liste et
   // filtres deviennent inertes jusqu'à Enregistrer ou Annuler — un clic ailleurs
   // changerait de fiche, ou rechargerait l'iframe, et perdrait le brouillon.
-  // Le commentaire ne se saisit qu'ici, et part avec l'action (submitEditor).
+  // Un commentaire saisi ici part avec l'action (submitEditor) ; hors
+  // modification, il se publie seul (publierCommentaire).
   function basculerEdition(actif) {
     state.edition = actif;
     elements.editForm.hidden = !actif;
     elements.detailColumn.classList.toggle("is-editing", actif);
     elements.detailColumn.classList.toggle("is-creating", actif && state.creatingAction);
-    elements.parentCommentForm.hidden = !actif;
-    elements.commentHelp.hidden = actif || !canManageActions();
+    afficherSaisieCommentaire();
     if (!actif) elements.parentCommentForm.elements.contenu.value = "";
     for (const zone of [elements.portfolioPanel, elements.filtersPanel]) zone.inert = actif;
   }
@@ -5544,7 +5599,6 @@
 
       renderFilterOptions();
       configureIdentity(rowsFromTable(context));
-      renderMetrics();
       appliquerActionDemandee(state.initialized);
       renderDashboard();
       state.initialized = true;
@@ -5657,7 +5711,7 @@
   elements.addResource.addEventListener("click", () => addResourceEditorRow());
   elements.cancelEdit.addEventListener("click", fermerEdition);
   elements.addSubactionRow.addEventListener("click", () => ajouterLigneSousAction().champs.description.focus());
-  elements.parentCommentForm.addEventListener("submit", event => event.preventDefault());
+  elements.parentCommentForm.addEventListener("submit", publierCommentaire);
   setupSearchAutocomplete(ACTION_SEARCH_FIELDS);
   setupResponsibleAutocomplete(elements.editResponsable, elements.editResponsableSuggestions,
     elements.editResponsableAvatar, elements.editResponsableAutocomplete);

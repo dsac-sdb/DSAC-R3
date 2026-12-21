@@ -2466,9 +2466,11 @@
     });
   }
 
-  function renderMetrics() {
-    const count = predicate => state.suggestions.filter(predicate).length.toLocaleString("fr-FR");
-    elements.total.textContent = state.suggestions.length.toLocaleString("fr-FR");
+  // Les compteurs suivent les filtres : ils décrivent la liste affichée.
+  // ponytail: une fiche épinglée par permalien hors filtres y compte (une unité au plus).
+  function renderMetrics(suggestions) {
+    const count = predicate => suggestions.filter(predicate).length.toLocaleString("fr-FR");
+    elements.total.textContent = suggestions.length.toLocaleString("fr-FR");
     elements.running.textContent = count(s => normalize(s.statut) === "en cours");
     elements.fresh.textContent = count(s => new Set(["nouveau", "brouillon"]).has(normalize(s.statut)));
     elements.dropped.textContent = count(s => DROPPED_STATUSES.has(normalize(s.statut)));
@@ -2631,6 +2633,7 @@
 
   function renderPage() {
     const suggestions = filteredSuggestions();
+    renderMetrics(suggestions);
     if (!suggestions.some(s => s.id === state.selectedId)) {
       // Sur la page fiche, se rabattre sur la première suggestion afficherait
       // une fiche que personne n'a demandée : mieux vaut l'état vide.
@@ -3068,7 +3071,6 @@
       );
 
       renderFilterOptions();
-      renderMetrics();
       appliquerSuggestionDemandee(state.initialized);
       renderPage();
       state.initialized = true;

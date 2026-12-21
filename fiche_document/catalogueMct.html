@@ -2752,8 +2752,10 @@ globalThis.R3ModeFiche = { retour: "📚 R3-GEN-L1 • Documents du MCT" };
     });
   }
 
-  function renderMetrics() {
-    const live = state.documents.filter(inForce);
+  // Les compteurs suivent les filtres : ils décrivent la liste affichée.
+  // ponytail: une fiche épinglée par permalien hors filtres y compte (une unité au plus).
+  function renderMetrics(documents) {
+    const live = documents.filter(inForce);
     const categories = new Set(live.map(doc => validScalar(doc.Categorie)).filter(Boolean));
     elements.total.textContent = live.length.toLocaleString("fr-FR");
     elements.categories.textContent = categories.size.toLocaleString("fr-FR");
@@ -2910,6 +2912,7 @@ globalThis.R3ModeFiche = { retour: "📚 R3-GEN-L1 • Documents du MCT" };
 
   function renderCatalogue() {
     const documents = filteredDocuments();
+    renderMetrics(documents);
     // Pendant l'edition, seule la liste (inerte) suit les donnees : la selection
     // ne bouge pas et la fiche en lecture, masquee, sera rerendue a la fermeture.
     if (state.edition) {
@@ -3113,7 +3116,6 @@ globalThis.R3ModeFiche = { retour: "📚 R3-GEN-L1 • Documents du MCT" };
       }
 
       renderFilterOptions();
-      renderMetrics();
       appliquerDocumentDemande(state.initialized);
       renderCatalogue();
       state.initialized = true;
