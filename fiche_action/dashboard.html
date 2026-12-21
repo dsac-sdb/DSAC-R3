@@ -1986,18 +1986,6 @@
     };
   }
 
-  // Une fiche ouverte par permalien peut sortir des filtres par défaut de la
-  // page (action terminée, agent inactif, document hors vigueur). On l'ajoute
-  // alors en tête de la liste filtrée plutôt que de la perdre : sans cela le
-  // rendu retombe sur la première fiche visible, en silence.
-  function avecEpingle(liste, epingleId, toutes) {
-    const id = Number(epingleId);
-    if (!Number.isInteger(id) || id <= 0) return liste;
-    if (liste.some(item => item.id === id)) return liste;
-    const epingle = (toutes || []).find(item => item.id === id);
-    return epingle ? [epingle, ...liste] : liste;
-  }
-
   // Menu retenu par le navigateur (une clé par page, même origine pour toutes) :
   // relu au chargement s'il désigne encore une option, réécrit à chaque choix.
   function memoriserChoix(select, cle) {
@@ -2127,7 +2115,6 @@
     hasPageCapability,
     menuForCapabilities,
     clocheModele,
-    avecEpingle,
     memoriserChoix,
     parDate,
     appliquerModeFiche,
@@ -2457,7 +2444,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
 (() => {
   "use strict";
 
-  const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl, avecEpingle,
+  const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl,
     memoriserChoix, parDate,
     appliquerModeFiche, poserLienRetour, historiquePour, renderHistorique } = globalThis.R3GristViews;
 
@@ -2576,7 +2563,6 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     selectedActionId: null,
     editingSnapshot: null,
     requestedActionId: null,
-    epingleId: null,
     historique: [],
     cursorSyncId: null,
     editingId: null,
@@ -3193,7 +3179,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       if (clauses.length && !matchesSearch(state.searchIndexes.get(action.id), clauses)) return false;
       return true;
     });
-    return avecEpingle(trierActions(visibles, elements.sortSelect.value), state.epingleId, state.actions);
+    return trierActions(visibles, elements.sortSelect.value);
   }
 
   // Tri de la liste (menu « Trier par ») : les actions closes passent toujours
@@ -3255,16 +3241,9 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     elements.statusFilter.value = DEFAULT_STATUS_FILTER;
   }
 
-  // Dès que l'utilisateur touche aux filtres, il reprend la main : l'épingle
-  // posée par un permalien tombe.
-  function renderApresFiltre() {
-    state.epingleId = null;
-    renderDashboard();
-  }
-
   function resetFilters() {
     initialiserFiltresParDefaut();
-    renderApresFiltre();
+    renderDashboard();
   }
 
   // Grist rejoue onRecord a chaque ecriture sur la ligne courante, pas seulement
@@ -3278,14 +3257,20 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   function appliquerActionDemandee(reveler = true) {
     const actionId = selectionPourAction(state.requestedActionId, state.actions);
     if (!actionId) return false;
+    state.requestedActionId = null;
     if (!selectionDejaVisible(actionId, state.selectedActionId, filteredActions())) {
-      // Au premier chargement on ne sait pas distinguer un permalien du curseur
-      // ambiant : plutôt que de balayer les filtres, on épingle la fiche visée.
-      if (reveler) reinitialiserFiltresPourLien();
-      else state.epingleId = actionId;
+      // Au premier chargement, c'est le curseur ambiant de Grist (la ligne 1 le
+      // plus souvent), pas un lien : les liens ouvrent la page fiche. Hors des
+      // filtres, la première fiche visible prend sa place, et le curseur la suit.
+      if (!reveler) {
+        const premiere = filteredActions()[0]?.id || null;
+        state.selectedActionId = premiere;
+        if (premiere) synchroniserCurseur(premiere);
+        return true;
+      }
+      reinitialiserFiltresPourLien();
     }
     state.selectedActionId = actionId;
-    state.requestedActionId = null;
     return true;
   }
 
@@ -3483,7 +3468,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       input.filterLabel = record.label;
       input.addEventListener("change", () => {
         updateCheckboxSummary(container, summary, emptyLabel);
-        renderApresFiltre();
+        renderDashboard();
       });
       label.appendChild(input);
       label.appendChild(make("span", "", record.label));
@@ -3504,7 +3489,6 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   }
 
   // Les compteurs suivent les filtres : ils décrivent la liste affichée.
-  // ponytail: une fiche épinglée par permalien hors filtres y compte (une unité au plus).
   function renderMetrics(actions) {
     const active = actions.filter(action => !isClosed(action));
     const start = today();
@@ -5670,9 +5654,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       renderDashboard();
       state.initialized = true;
       elements.workspace.hidden = false;
-      setNotice(state.epingleId
-        ? "Fiche ouverte par lien : elle sort des filtres par défaut de la page."
-        : "");
+      setNotice("");
     } catch (error) {
       setNotice(`Pilotage indisponible : ${error?.message || error}`, true);
     } finally {
@@ -5683,7 +5665,6 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
 
   let filterTimer = null;
   function scheduleRender() {
-    state.epingleId = null;
     window.clearTimeout(filterTimer);
     filterTimer = window.setTimeout(renderDashboard, 100);
   }
@@ -5760,11 +5741,11 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   elements.ownerFilter.addEventListener("input", scheduleRender);
   memoriserChoix(elements.sortSelect, "r3-tri:actions");
   elements.sortSelect.addEventListener("change", renderDashboard);
-  elements.statusFilter.addEventListener("change", renderApresFiltre);
-  elements.priorityFilter.addEventListener("change", renderApresFiltre);
-  elements.deadlineFilter.addEventListener("change", renderApresFiltre);
-  elements.myActionsFilter.addEventListener("change", renderApresFiltre);
-  elements.visibilityFilter.addEventListener("change", renderApresFiltre);
+  elements.statusFilter.addEventListener("change", renderDashboard);
+  elements.priorityFilter.addEventListener("change", renderDashboard);
+  elements.deadlineFilter.addEventListener("change", renderDashboard);
+  elements.myActionsFilter.addEventListener("change", renderDashboard);
+  elements.visibilityFilter.addEventListener("change", renderDashboard);
   elements.identityFilter.addEventListener("change", () => {
     state.currentAgentId = Number(elements.identityFilter.value) || null;
     rememberIdentityId(state.currentAgentId);

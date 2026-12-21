@@ -946,18 +946,6 @@
     };
   }
 
-  // Une fiche ouverte par permalien peut sortir des filtres par défaut de la
-  // page (action terminée, agent inactif, document hors vigueur). On l'ajoute
-  // alors en tête de la liste filtrée plutôt que de la perdre : sans cela le
-  // rendu retombe sur la première fiche visible, en silence.
-  function avecEpingle(liste, epingleId, toutes) {
-    const id = Number(epingleId);
-    if (!Number.isInteger(id) || id <= 0) return liste;
-    if (liste.some(item => item.id === id)) return liste;
-    const epingle = (toutes || []).find(item => item.id === id);
-    return epingle ? [epingle, ...liste] : liste;
-  }
-
   // Menu retenu par le navigateur (une clé par page, même origine pour toutes) :
   // relu au chargement s'il désigne encore une option, réécrit à chaque choix.
   function memoriserChoix(select, cle) {
@@ -1087,7 +1075,6 @@
     hasPageCapability,
     menuForCapabilities,
     clocheModele,
-    avecEpingle,
     memoriserChoix,
     parDate,
     appliquerModeFiche,

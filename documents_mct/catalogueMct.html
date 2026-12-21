@@ -1409,18 +1409,6 @@
     };
   }
 
-  // Une fiche ouverte par permalien peut sortir des filtres par défaut de la
-  // page (action terminée, agent inactif, document hors vigueur). On l'ajoute
-  // alors en tête de la liste filtrée plutôt que de la perdre : sans cela le
-  // rendu retombe sur la première fiche visible, en silence.
-  function avecEpingle(liste, epingleId, toutes) {
-    const id = Number(epingleId);
-    if (!Number.isInteger(id) || id <= 0) return liste;
-    if (liste.some(item => item.id === id)) return liste;
-    const epingle = (toutes || []).find(item => item.id === id);
-    return epingle ? [epingle, ...liste] : liste;
-  }
-
   // Menu retenu par le navigateur (une clé par page, même origine pour toutes) :
   // relu au chargement s'il désigne encore une option, réécrit à chaque choix.
   function memoriserChoix(select, cle) {
@@ -1550,7 +1538,6 @@
     hasPageCapability,
     menuForCapabilities,
     clocheModele,
-    avecEpingle,
     memoriserChoix,
     parDate,
     appliquerModeFiche,
@@ -1875,7 +1862,7 @@
 (() => {
   "use strict";
 
-  const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl, avecEpingle,
+  const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl,
     memoriserChoix, parDate,
     appliquerModeFiche, poserLienRetour, historiquePour, renderHistorique } = globalThis.R3GristViews;
 
@@ -1935,7 +1922,6 @@
     searchIndexes: new Map(),
     selectedId: null,
     requestedId: null,
-    epingleId: null,
     cursorSyncId: null,
     permalinkTarget: null,
     initialized: false,
@@ -2723,7 +2709,7 @@
       if (!matchesSearch(state.searchIndexes.get(doc.id), clauses)) return false;
       return true;
     });
-    return avecEpingle(trierDocuments(visibles, elements.sortSelect.value), state.epingleId, state.documents);
+    return trierDocuments(visibles, elements.sortSelect.value);
   }
 
   // Tri de la liste : les documents hors vigueur passent après ceux en vigueur ;
@@ -2762,27 +2748,26 @@
     elements.statusFilter.value = DEFAULT_STATUS_FILTER;
   }
 
-  // Dès que l'utilisateur touche aux filtres, il reprend la main : l'épingle
-  // posée par un permalien tombe.
-  function renderApresFiltre() {
-    state.epingleId = null;
-    renderCatalogue();
-  }
-
   function resetFilters() {
     initialiserFiltresParDefaut();
-    renderApresFiltre();
+    renderCatalogue();
   }
 
   function appliquerDocumentDemande(reveler = true) {
     const id = Number(state.requestedId);
     if (!Number.isInteger(id) || id <= 0 || !state.documents.some(doc => doc.id === id)) return false;
-    // Au premier chargement on ne sait pas distinguer un permalien du curseur
-    // ambiant : plutôt que de balayer les filtres, on épingle la fiche visée.
-    if (reveler) reinitialiserFiltresPourLien();
-    else if (!filteredDocuments().some(doc => doc.id === id)) state.epingleId = id;
-    state.selectedId = id;
     state.requestedId = null;
+    // Au premier chargement, c'est le curseur ambiant de Grist (la ligne 1 le
+    // plus souvent), pas un lien : les liens ouvrent la page fiche. Hors des
+    // filtres, la première fiche visible prend sa place, et le curseur la suit.
+    if (!reveler && !filteredDocuments().some(doc => doc.id === id)) {
+      const premiere = filteredDocuments()[0]?.id || null;
+      state.selectedId = premiere;
+      if (premiere) synchroniserCurseur(premiere);
+      return true;
+    }
+    if (reveler) reinitialiserFiltresPourLien();
+    state.selectedId = id;
     return true;
   }
 
@@ -2808,7 +2793,6 @@
   }
 
   // Les compteurs suivent les filtres : ils décrivent la liste affichée.
-  // ponytail: une fiche épinglée par permalien hors filtres y compte (une unité au plus).
   function renderMetrics(documents) {
     const live = documents.filter(inForce);
     const categories = new Set(live.map(doc => validScalar(doc.Categorie)).filter(Boolean));
@@ -3175,9 +3159,7 @@
       renderCatalogue();
       state.initialized = true;
       elements.workspace.hidden = false;
-      setNotice(state.epingleId
-        ? "Fiche ouverte par lien : elle sort des filtres par défaut de la page."
-        : "");
+      setNotice("");
     } catch (error) {
       setNotice(`Corpus documentaire indisponible : ${error?.message || error}`, true);
     } finally {
@@ -3188,7 +3170,6 @@
 
   let filterTimer = null;
   function scheduleRender() {
-    state.epingleId = null;
     window.clearTimeout(filterTimer);
     filterTimer = window.setTimeout(renderCatalogue, 100);
   }
@@ -3269,7 +3250,7 @@
     elements.authorFilter,
     elements.diffusionFilter,
     elements.impactFilter
-  ].forEach(select => select.addEventListener("change", renderApresFiltre));
+  ].forEach(select => select.addEventListener("change", renderCatalogue));
   memoriserChoix(elements.sortSelect, "r3-tri:mct");
   elements.sortSelect.addEventListener("change", renderCatalogue);
   elements.resetFilters.addEventListener("click", resetFilters);

@@ -1510,18 +1510,6 @@
     };
   }
 
-  // Une fiche ouverte par permalien peut sortir des filtres par défaut de la
-  // page (action terminée, agent inactif, document hors vigueur). On l'ajoute
-  // alors en tête de la liste filtrée plutôt que de la perdre : sans cela le
-  // rendu retombe sur la première fiche visible, en silence.
-  function avecEpingle(liste, epingleId, toutes) {
-    const id = Number(epingleId);
-    if (!Number.isInteger(id) || id <= 0) return liste;
-    if (liste.some(item => item.id === id)) return liste;
-    const epingle = (toutes || []).find(item => item.id === id);
-    return epingle ? [epingle, ...liste] : liste;
-  }
-
   // Menu retenu par le navigateur (une clé par page, même origine pour toutes) :
   // relu au chargement s'il désigne encore une option, réécrit à chaque choix.
   function memoriserChoix(select, cle) {
@@ -1651,7 +1639,6 @@
     hasPageCapability,
     menuForCapabilities,
     clocheModele,
-    avecEpingle,
     memoriserChoix,
     parDate,
     appliquerModeFiche,
@@ -1976,7 +1963,7 @@
 (() => {
   "use strict";
 
-  const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl, avecEpingle,
+  const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl,
     memoriserChoix, parDate,
     appliquerModeFiche, poserLienRetour, historiquePour, renderHistorique } = globalThis.R3GristViews;
 
@@ -2059,7 +2046,6 @@
     // suffit pas, il vaut aussi null pour une création.
     edition: false,
     requestedId: null,
-    epingleId: null,
     cursorSyncId: null,
     permalinkTarget: null,
     initialized: false,
@@ -2416,7 +2402,7 @@
       input.filterLabel = record.label;
       input.addEventListener("change", () => {
         updateCheckboxSummary(container, summary, emptyLabel);
-        renderApresFiltre();
+        renderDirectory();
       });
       label.appendChild(input);
       label.appendChild(make("span", "", record.label));
@@ -2969,7 +2955,7 @@
       if (!matchesSearch(state.searchIndexes.get(agent.id), clauses)) return false;
       return true;
     });
-    return avecEpingle(trierAgents(visibles, elements.sortSelect.value), state.epingleId, state.agents);
+    return trierAgents(visibles, elements.sortSelect.value);
   }
 
   // Tri de la liste : les agents inactifs passent après les actifs ; à égalité,
@@ -3007,27 +2993,26 @@
     elements.statusFilter.value = DEFAULT_STATUS_FILTER;
   }
 
-  // Dès que l'utilisateur touche aux filtres, il reprend la main : l'épingle
-  // posée par un permalien tombe.
-  function renderApresFiltre() {
-    state.epingleId = null;
-    renderDirectory();
-  }
-
   function resetFilters() {
     initialiserFiltresParDefaut();
-    renderApresFiltre();
+    renderDirectory();
   }
 
   function appliquerAgentDemande(reveler = true) {
     const id = Number(state.requestedId);
     if (!Number.isInteger(id) || id <= 0 || !state.agents.some(agent => agent.id === id)) return false;
-    // Au premier chargement on ne sait pas distinguer un permalien du curseur
-    // ambiant : plutôt que de balayer les filtres, on épingle la fiche visée.
-    if (reveler) reinitialiserFiltresPourLien();
-    else if (!filteredAgents().some(agent => agent.id === id)) state.epingleId = id;
-    state.selectedId = id;
     state.requestedId = null;
+    // Au premier chargement, c'est le curseur ambiant de Grist (la ligne 1 le
+    // plus souvent), pas un lien : les liens ouvrent la page fiche. Hors des
+    // filtres, la première fiche visible prend sa place, et le curseur la suit.
+    if (!reveler && !filteredAgents().some(agent => agent.id === id)) {
+      const premiere = filteredAgents()[0]?.id || null;
+      state.selectedId = premiere;
+      if (premiere) synchroniserCurseur(premiere);
+      return true;
+    }
+    if (reveler) reinitialiserFiltresPourLien();
+    state.selectedId = id;
     return true;
   }
 
@@ -3055,7 +3040,6 @@
   }
 
   // Les compteurs suivent les filtres : ils décrivent la liste affichée.
-  // ponytail: une fiche épinglée par permalien hors filtres y compte (une unité au plus).
   function renderMetrics(agents) {
     const active = agents.filter(isActive);
     const services = new Set(active.map(agent => validScalar(agent.Service)).filter(Boolean));
@@ -3705,9 +3689,7 @@
       renderDirectory();
       state.initialized = true;
       elements.workspace.hidden = false;
-      setNotice(state.epingleId
-        ? "Fiche ouverte par lien : elle sort des filtres par défaut de la page."
-        : "");
+      setNotice("");
     } catch (error) {
       setNotice(`Annuaire indisponible : ${error?.message || error}`, true);
     } finally {
@@ -3749,7 +3731,6 @@
 
   let filterTimer = null;
   function scheduleRender() {
-    state.epingleId = null;
     window.clearTimeout(filterTimer);
     filterTimer = window.setTimeout(renderDirectory, 100);
   }
@@ -3826,7 +3807,7 @@
   memoriserChoix(elements.sortSelect, "r3-tri:annuaire");
   elements.sortSelect.addEventListener("change", renderDirectory);
   [elements.statusFilter, elements.roleFilter]
-    .forEach(select => select.addEventListener("change", renderApresFiltre));
+    .forEach(select => select.addEventListener("change", renderDirectory));
   elements.relatedActiveOnly.addEventListener("change", renderDirectory);
   elements.resetFilters.addEventListener("click", resetFilters);
   elements.refresh.addEventListener("click", loadData);

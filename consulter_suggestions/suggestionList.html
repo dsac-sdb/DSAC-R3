@@ -1363,18 +1363,6 @@
     };
   }
 
-  // Une fiche ouverte par permalien peut sortir des filtres par défaut de la
-  // page (action terminée, agent inactif, document hors vigueur). On l'ajoute
-  // alors en tête de la liste filtrée plutôt que de la perdre : sans cela le
-  // rendu retombe sur la première fiche visible, en silence.
-  function avecEpingle(liste, epingleId, toutes) {
-    const id = Number(epingleId);
-    if (!Number.isInteger(id) || id <= 0) return liste;
-    if (liste.some(item => item.id === id)) return liste;
-    const epingle = (toutes || []).find(item => item.id === id);
-    return epingle ? [epingle, ...liste] : liste;
-  }
-
   // Menu retenu par le navigateur (une clé par page, même origine pour toutes) :
   // relu au chargement s'il désigne encore une option, réécrit à chaque choix.
   function memoriserChoix(select, cle) {
@@ -1504,7 +1492,6 @@
     hasPageCapability,
     menuForCapabilities,
     clocheModele,
-    avecEpingle,
     memoriserChoix,
     parDate,
     appliquerModeFiche,
@@ -1829,7 +1816,7 @@
 (() => {
   "use strict";
 
-  const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl, avecEpingle,
+  const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl,
     memoriserChoix, parDate,
     appliquerModeFiche, poserLienRetour } = globalThis.R3GristViews;
 
@@ -1899,7 +1886,6 @@
     actionChoices: [],
     selectedId: null,
     requestedId: null,
-    epingleId: null,
     initialized: false,
     cursorSyncId: null,
     permalinkTarget: null,
@@ -2463,7 +2449,7 @@
       }
       return true;
     });
-    return avecEpingle(trierSuggestions(visibles, elements.sortSelect.value), state.epingleId, state.suggestions);
+    return trierSuggestions(visibles, elements.sortSelect.value);
   }
 
   // Tri de la liste : les suggestions traitées passent après celles à traiter ;
@@ -2501,12 +2487,18 @@
   function appliquerSuggestionDemandee(reveler = true) {
     const id = Number(state.requestedId);
     if (!Number.isInteger(id) || id <= 0 || !state.suggestions.some(suggestion => suggestion.id === id)) return false;
-    // Au premier chargement on ne sait pas distinguer un permalien du curseur
-    // ambiant : plutôt que de balayer les filtres, on épingle la fiche visée.
-    if (reveler) reinitialiserFiltresPourLien();
-    else if (!filteredSuggestions().some(suggestion => suggestion.id === id)) state.epingleId = id;
-    state.selectedId = id;
     state.requestedId = null;
+    // Au premier chargement, c'est le curseur ambiant de Grist (la ligne 1 le
+    // plus souvent), pas un lien : les liens ouvrent la page fiche. Hors des
+    // filtres, la première fiche visible prend sa place, et le curseur la suit.
+    if (!reveler && !filteredSuggestions().some(suggestion => suggestion.id === id)) {
+      const premiere = filteredSuggestions()[0]?.id || null;
+      state.selectedId = premiere;
+      if (premiere) synchroniserCurseur(premiere);
+      return true;
+    }
+    if (reveler) reinitialiserFiltresPourLien();
+    state.selectedId = id;
     return true;
   }
 
@@ -2530,7 +2522,6 @@
   }
 
   // Les compteurs suivent les filtres : ils décrivent la liste affichée.
-  // ponytail: une fiche épinglée par permalien hors filtres y compte (une unité au plus).
   function renderMetrics(suggestions) {
     const count = predicate => suggestions.filter(predicate).length.toLocaleString("fr-FR");
     elements.total.textContent = suggestions.length.toLocaleString("fr-FR");
@@ -2685,13 +2676,6 @@
     card.appendChild(meta);
     if (validScalar(action.Description)) card.appendChild(make("p", "subaction-description", action.Description));
     elements.linkedList.appendChild(card);
-  }
-
-  // Dès que l'utilisateur touche aux filtres, il reprend la main : l'épingle
-  // posée par un permalien tombe.
-  function renderApresFiltre() {
-    state.epingleId = null;
-    renderPage();
   }
 
   function renderPage() {
@@ -3138,9 +3122,7 @@
       renderPage();
       state.initialized = true;
       elements.workspace.hidden = false;
-      setNotice(state.epingleId
-        ? "Fiche ouverte par lien : elle sort des filtres par défaut de la page."
-        : "");
+      setNotice("");
     } catch (error) {
       setNotice(`Suggestions indisponibles : ${error?.message || error}`, true);
     } finally {
@@ -3151,7 +3133,6 @@
 
   let filterTimer = null;
   function scheduleRender() {
-    state.epingleId = null;
     window.clearTimeout(filterTimer);
     filterTimer = window.setTimeout(renderPage, 100);
   }
@@ -3160,7 +3141,7 @@
   memoriserChoix(elements.sortSelect, "r3-tri:suggestions");
   elements.sortSelect.addEventListener("change", renderPage);
   [elements.statusFilter, elements.objectFilter, elements.authorFilter, elements.linkFilter]
-    .forEach(select => select.addEventListener("change", renderApresFiltre));
+    .forEach(select => select.addEventListener("change", renderPage));
   elements.refresh.addEventListener("click", loadData);
   elements.decisionForm.addEventListener("submit", saveDecision);
   elements.linkedInput.addEventListener("input", () => {
