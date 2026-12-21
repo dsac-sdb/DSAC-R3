@@ -906,10 +906,14 @@
           </div>
           <small>Choisissez une personne proposée par l’annuaire.</small>
         </div>
-          <label class="edit-field">
+          <div class="edit-field">
             <span>Prochaine échéance</span>
-            <input name="prochaine_echeance" type="date" />
-          </label>
+            <select name="prochaine_mode" aria-label="Mode de la prochaine échéance">
+              <option value="saisie">Saisie</option>
+              <option value="calculee">Calculée (sous-actions, échéance finale)</option>
+            </select>
+            <input name="prochaine_echeance" type="date" aria-label="Prochaine échéance saisie" />
+          </div>
           <label class="edit-field">
             <span>Échéance finale</span>
             <input name="echeance_finale" type="date" />
@@ -4173,7 +4177,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     facts.appendChild(fait("Responsable", [agent ? agentChip(agent) : emptyValueNode()]));
     const ouverte = !isClosed(action);
     for (const [label, valeur] of [
-      ["Prochaine échéance", action.Prochaine_echeance],
+      [action.Prochaine_echeance_calculee ? "Prochaine échéance (calculée)" : "Prochaine échéance", action.Prochaine_echeance],
       ["Échéance finale", action.Echeance_finale]
     ]) {
       const retard = ouverte ? joursDeRetard(valeur) : 0;
@@ -4255,6 +4259,22 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     return valeur === null || valeur === undefined ? "" : String(valeur);
   }
 
+  // Une sous-action qui reste ouverte se tient à trois champs : quoi, qui, quand.
+  // On ne l'exige que d'une ligne neuve ou modifiée — rouvrir l'éditeur ne force
+  // pas à compléter les sous-actions reprises — et jamais pour clore ou abandonner.
+  function champsManquantsSousAction(avant, apres) {
+    if (apres.Statut !== "Ouvert") return [];
+    if (avant && !Object.keys(LIBELLES_SOUS_ACTION)
+      .some(champ => comparable(champ, avant[champ]) !== comparable(champ, apres[champ]))) return [];
+    return ["Responsable", "Echeance"].filter(champ => !apres[champ]);
+  }
+
+  // Avertissement seulement : une étape peut légitimement déborder la finale.
+  function sousActionsApresFinale(brouillons, finale) {
+    if (!finale) return 0;
+    return brouillons.filter(sous => sous.Statut === "Ouvert" && sous.Echeance > finale).length;
+  }
+
   function nomSousAction(sous) {
     return `Sous-action « ${String(sous?.Description || "").trim() || "sans description"} »`;
   }
@@ -4319,6 +4339,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   function ajouterLigneSousAction(sous = null) {
     const row = make("tr");
     row.sousId = sous ? Number(sous.id) : null;
+    row.original = sous;
     const cellule = (controle, libelle) => {
       controle.setAttribute("aria-label", libelle);
       const td = make("td");
@@ -4364,6 +4385,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       const { description, responsable, echeance, statut } = row.champs;
       description.setCustomValidity("");
       responsable.setCustomValidity("");
+      echeance.setCustomValidity("");
       const id = row.sousId;
       const texte = description.value.trim();
       const email = responsable.value.trim();
@@ -4379,14 +4401,22 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
         responsable.reportValidity();
         throw new Error(`Sous-action « ${texte} » : « ${email} » n’est pas dans l’annuaire.`);
       }
-      brouillons.push({
-        id,
+      const brouillon = {
         Description: texte,
         // Reference vide = 0, jamais null.
         Responsable: agent ? Number(agent.id) : 0,
         Statut: statut.value || "Ouvert",
         Echeance: dateToGrist(echeance.value)
-      });
+      };
+      const manquants = champsManquantsSousAction(row.original, brouillon);
+      if (manquants.length) {
+        const controle = manquants[0] === "Responsable" ? responsable : echeance;
+        controle.setCustomValidity("Obligatoire tant que la sous-action reste ouverte.");
+        controle.reportValidity();
+        const noms = manquants.map(champ => LIBELLES_SOUS_ACTION[champ].toLowerCase()).join(" et ");
+        throw new Error(`Sous-action « ${texte} » : ${noms} obligatoire${manquants.length > 1 ? "s" : ""} tant qu’elle reste ouverte.`);
+      }
+      brouillons.push({ id, ...brouillon });
     }
     return brouillons;
   }
@@ -5149,7 +5179,9 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     fields.priorite.value = validScalar(action.Priorite) || "";
     fields.charge.value = validScalar(action.Estimation_charge) ? String(action.Estimation_charge) : "";
     fields.instance_pilotage.value = validScalar(action.Instance_de_pilotage) ? String(action.Instance_de_pilotage) : "";
-    fields.prochaine_echeance.value = dateInputValue(action.Prochaine_echeance);
+    fields.prochaine_mode.value = action.Prochaine_echeance_calculee ? "calculee" : "saisie";
+    fields.prochaine_echeance.value = dateInputValue(action.Prochaine_echeance_saisie);
+    appliquerModeProchaine(fields);
     fields.echeance_finale.value = dateInputValue(action.Echeance_finale);
     setPickerSelection(fields.etiquettes, elements.editEtiquettesTokens, choiceValues(action.Etiquettes));
     setMctSelection(fields.mct, elements.editMctTokens, refListIds(action.Elements_du_MCT_concerne));
@@ -5186,6 +5218,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     elements.editDialogKicker.textContent = "Création — l’action n’existe qu’une fois créée.";
     elements.editDialogTitle.textContent = "Nouvelle action";
     elements.editForm.reset();
+    appliquerModeProchaine(elements.editForm.elements);
     // Pas de Row ID avant l'AddRecord : les sous-actions viennent après.
     elements.editSubactions.replaceChildren();
     elements.editSubactionsBlock.hidden = true;
@@ -5307,9 +5340,15 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     }
   }
 
+  // En mode calculé, Grist tient la date (formule Prochaine_echeance) : la date
+  // saisie se masque sans s'effacer, et revient si l'on repasse en saisie.
+  function appliquerModeProchaine(fields) {
+    fields.prochaine_echeance.hidden = fields.prochaine_mode.value === "calculee";
+  }
+
   function validateEditorDates(fields) {
     fields.echeance_finale.setCustomValidity("");
-    if (fields.prochaine_echeance.value && fields.echeance_finale.value &&
+    if (fields.prochaine_mode.value !== "calculee" && fields.prochaine_echeance.value && fields.echeance_finale.value &&
         fields.prochaine_echeance.value > fields.echeance_finale.value) {
       fields.echeance_finale.setCustomValidity("La prochaine échéance doit précéder l’échéance finale.");
       fields.echeance_finale.reportValidity();
@@ -5326,7 +5365,8 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     Priorite: "Priorité",
     Estimation_charge: "Estimation de charge",
     Instance_de_pilotage: "Instance de pilotage",
-    Prochaine_echeance: "Prochaine échéance",
+    Prochaine_echeance_saisie: "Prochaine échéance",
+    Prochaine_echeance_calculee: "Prochaine échéance calculée",
     Echeance_finale: "Échéance finale",
     Date_de_fin: "Date de fin",
     Etiquettes: "Étiquettes",
@@ -5337,10 +5377,11 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   };
 
   const LISTES = ["Parties_interessees", "Visibilite", "Processus", "Elements_du_MCT_concerne"];
-  const DATES = ["Prochaine_echeance", "Echeance_finale", "Date_de_fin"];
+  const DATES = ["Prochaine_echeance_saisie", "Echeance_finale", "Date_de_fin"];
 
   // Ce que l'historique affiche : des libelles, pas des Row IDs.
   function valeurLisible(champ, valeur) {
+    if (champ === "Prochaine_echeance_calculee") return valeur ? "Oui" : "Non";
     if (valeur === null || valeur === undefined || valeur === "") return "";
     if (["Avancement", "Estimation_charge", "Instance_de_pilotage"].includes(champ)) return referenceLabel(valeur) || "";
     if (champ === "Responsable") return agentLabel(valeur) || "";
@@ -5361,6 +5402,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     // ChoiceList : des chaines, que refListIds jetterait — et dont l'ordre ne
     // compte pas davantage que celui d'une RefList.
     if (champ === "Etiquettes") return choiceValues(valeur).slice().sort(collator.compare).join(",");
+    if (champ === "Prochaine_echeance_calculee") return valeur ? "1" : "";
     const brut = validScalar(valeur);
     return brut === null || brut === undefined ? "" : String(brut);
   }
@@ -5437,7 +5479,11 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       Priorite: fields.priorite.value || null,
       Estimation_charge: fields.charge.value ? Number(fields.charge.value) : null,
       Instance_de_pilotage: fields.instance_pilotage.value ? Number(fields.instance_pilotage.value) : null,
-      Prochaine_echeance: dateToGrist(fields.prochaine_echeance.value),
+      // Prochaine_echeance est une formule : on écrit le mode et la date saisie,
+      // celle-ci laissée telle quelle en mode calculé.
+      Prochaine_echeance_calculee: fields.prochaine_mode.value === "calculee",
+      ...(fields.prochaine_mode.value === "calculee"
+        ? {} : { Prochaine_echeance_saisie: dateToGrist(fields.prochaine_echeance.value) }),
       Echeance_finale: dateToGrist(fields.echeance_finale.value),
       Date_de_fin: dateDeFinAuto(fields.avancement.value ? Number(fields.avancement.value) : null,
         state.editingSnapshot),
@@ -5537,12 +5583,16 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       const cascadeNotice = cascade.length
         ? ` ${cascade.length} sous-action(s) clôturée(s) au passage.`
         : "";
+      const debord = sousActionsApresFinale(brouillons, update.Echeance_finale);
+      const debordNotice = debord
+        ? ` Attention : ${debord} sous-action(s) ouverte(s) finissent après l’échéance finale.`
+        : "";
       const resourceNotice = resourceChanges
         ? ` Pièces jointes : ${resources.added} ajoutée(s), ${resources.updated} modifiée(s), ${resources.removed} retirée(s).`
         : "";
       setNotice((creating
         ? `Action #${savedId} créée.`
-        : `Action #${actionId} mise à jour.`) + cascadeNotice + resourceNotice +
+        : `Action #${actionId} mise à jour.`) + cascadeNotice + debordNotice + resourceNotice +
         trace + traceRessources,
       Boolean(trace || traceRessources));
     } catch (error) {
@@ -5760,6 +5810,8 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   elements.refresh.addEventListener("click", loadData);
   elements.addAction.addEventListener("click", () => openActionCreator());
   elements.editForm.addEventListener("submit", submitEditor);
+  elements.editForm.elements.prochaine_mode.addEventListener("change",
+    () => appliquerModeProchaine(elements.editForm.elements));
   elements.editForm.elements.avancement.addEventListener("change", synchroniserCaseTerminee);
   elements.editForm.elements.terminee.addEventListener("change", terminerParLaCase);
   elements.addResource.addEventListener("click", () => addResourceEditorRow());
