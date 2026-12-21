@@ -2017,6 +2017,42 @@
     });
   }
 
+  // Filtres retenus par le navigateur (2026-12-21), une clé par page. La
+  // recherche libre n'en fait jamais partie : oubliée, elle viderait la liste
+  // sans raison visible. champs : menu, case ou texte ; listes : listes à
+  // cocher (filterInputs). Une valeur disparue (option retirée) est ignorée.
+  // Le widget appelle sauver() sur un geste de l'utilisateur seulement : un
+  // lien qui lève les filtres pour montrer sa fiche ne les efface pas.
+  function filtresMemorises(cle, champs, listes = {}) {
+    const stockage = () => globalThis.localStorage;
+    return {
+      sauver() {
+        const etat = {};
+        for (const [nom, el] of Object.entries(champs)) etat[nom] = el.type === "checkbox" ? el.checked : el.value;
+        for (const [nom, liste] of Object.entries(listes)) {
+          etat[nom] = (liste.filterInputs || []).filter(input => input.checked).map(input => String(input.value));
+        }
+        try { stockage()?.setItem(cle, JSON.stringify(etat)); } catch (_) { /* stockage refusé */ }
+      },
+      restaurer() {
+        let etat = null;
+        try { etat = JSON.parse(stockage()?.getItem(cle) || "null"); } catch (_) { /* illisible */ }
+        if (!etat || typeof etat !== "object") return;
+        for (const [nom, el] of Object.entries(champs)) {
+          const valeur = etat[nom];
+          if (el.type === "checkbox") el.checked = Boolean(valeur) && !el.disabled;
+          else if (el.options?.length) {
+            if ([...el.options].some(option => option.value === valeur)) el.value = valeur;
+          } else if (typeof valeur === "string") el.value = valeur;
+        }
+        for (const [nom, liste] of Object.entries(listes)) {
+          const gardes = new Set(Array.isArray(etat[nom]) ? etat[nom].map(String) : []);
+          for (const input of liste.filterInputs || []) input.checked = gardes.has(String(input.value));
+        }
+      }
+    };
+  }
+
   // Comparaison de dates (ou d'epochs) : les valeurs absentes en dernier.
   function parDate(gauche, droite) {
     const a = gauche == null || gauche === "" ? NaN : Number(gauche);
@@ -2135,6 +2171,7 @@
     menuForCapabilities,
     clocheModele,
     memoriserChoix,
+    filtresMemorises,
     parDate,
     appliquerModeFiche,
     poserLienRetour,
@@ -2464,7 +2501,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   "use strict";
 
   const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl,
-    memoriserChoix, parDate,
+    memoriserChoix, filtresMemorises, parDate,
     appliquerModeFiche, poserLienRetour, historiquePour, renderHistorique } = globalThis.R3GristViews;
 
   // La page fiche est la cible des permaliens : elle n'a qu'un contrat, afficher
@@ -3271,38 +3308,19 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     }
   }
 
-  // Filtres retenus par le navigateur (2026-12-21), sauf la recherche libre :
-  // oubliée, elle viderait la liste sans raison visible. Écrits sur un geste de
-  // l'utilisateur seulement : le lien qui lève les filtres pour montrer son
-  // action ne les efface pas pour le rechargement suivant.
-  const CLE_FILTRES = "r3-filtres:actions";
-  const FILTRES_MENUS = { statut: "statusFilter", priorite: "priorityFilter", echeance: "deadlineFilter", visibilite: "visibilityFilter" };
   const FILTRES_CASES = {
     etiquettes: ["tagsFilter", "tagsFilterSummary", "Toutes les étiquettes"],
     instances: ["instancesFilter", "instancesFilterSummary", "Toutes les instances"],
     processus: ["processusFilter", "processusFilterSummary", "Tous mes processus"]
   };
+  const filtresGardes = filtresMemorises("r3-filtres:actions", {
+    statut: elements.statusFilter, priorite: elements.priorityFilter, echeance: elements.deadlineFilter,
+    visibilite: elements.visibilityFilter, responsable: elements.ownerFilter, mes: elements.myActionsFilter
+  }, Object.fromEntries(Object.entries(FILTRES_CASES).map(([cle, [liste]]) => [cle, elements[liste]])));
 
-  function sauverFiltres() {
-    const etat = { responsable: elements.ownerFilter.value, mes: elements.myActionsFilter.checked };
-    for (const [cle, menu] of Object.entries(FILTRES_MENUS)) etat[cle] = elements[menu].value;
-    for (const [cle, [liste]] of Object.entries(FILTRES_CASES)) etat[cle] = [...selectedCheckboxValues(elements[liste])];
-    try { globalThis.localStorage?.setItem(CLE_FILTRES, JSON.stringify(etat)); } catch (_) { /* stockage refusé */ }
-  }
-
-  // Une valeur disparue (option retirée, étiquette supprimée) est ignorée.
   function restaurerFiltres() {
-    let etat = null;
-    try { etat = JSON.parse(globalThis.localStorage?.getItem(CLE_FILTRES) || "null"); } catch (_) { /* illisible */ }
-    if (!etat || typeof etat !== "object") return;
-    for (const [cle, menu] of Object.entries(FILTRES_MENUS)) {
-      if ([...elements[menu].options].some(option => option.value === etat[cle])) elements[menu].value = etat[cle];
-    }
-    elements.ownerFilter.value = typeof etat.responsable === "string" ? etat.responsable : "";
-    elements.myActionsFilter.checked = Boolean(etat.mes) && !elements.myActionsFilter.disabled;
-    for (const [cle, [liste, resume, vide]] of Object.entries(FILTRES_CASES)) {
-      const gardes = new Set(Array.isArray(etat[cle]) ? etat[cle].map(String) : []);
-      for (const input of elements[liste].filterInputs || []) input.checked = gardes.has(input.value);
+    filtresGardes.restaurer();
+    for (const [liste, resume, vide] of Object.values(FILTRES_CASES)) {
       updateCheckboxSummary(elements[liste], elements[resume], vide);
     }
   }
@@ -5892,9 +5910,9 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     remplirFiltreProcessus();
     renderDashboard();
   });
-  elements.resetFilters.addEventListener("click", () => { resetFilters(); sauverFiltres(); });
-  elements.filtersPanel.addEventListener("change", sauverFiltres);
-  elements.ownerFilter.addEventListener("input", sauverFiltres);
+  elements.resetFilters.addEventListener("click", () => { resetFilters(); filtresGardes.sauver(); });
+  elements.filtersPanel.addEventListener("change", filtresGardes.sauver);
+  elements.ownerFilter.addEventListener("input", filtresGardes.sauver);
   elements.refresh.addEventListener("click", loadData);
   elements.addAction.addEventListener("click", () => openActionCreator());
   elements.editForm.addEventListener("submit", submitEditor);

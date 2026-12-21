@@ -1421,6 +1421,42 @@
     });
   }
 
+  // Filtres retenus par le navigateur (2026-12-21), une clé par page. La
+  // recherche libre n'en fait jamais partie : oubliée, elle viderait la liste
+  // sans raison visible. champs : menu, case ou texte ; listes : listes à
+  // cocher (filterInputs). Une valeur disparue (option retirée) est ignorée.
+  // Le widget appelle sauver() sur un geste de l'utilisateur seulement : un
+  // lien qui lève les filtres pour montrer sa fiche ne les efface pas.
+  function filtresMemorises(cle, champs, listes = {}) {
+    const stockage = () => globalThis.localStorage;
+    return {
+      sauver() {
+        const etat = {};
+        for (const [nom, el] of Object.entries(champs)) etat[nom] = el.type === "checkbox" ? el.checked : el.value;
+        for (const [nom, liste] of Object.entries(listes)) {
+          etat[nom] = (liste.filterInputs || []).filter(input => input.checked).map(input => String(input.value));
+        }
+        try { stockage()?.setItem(cle, JSON.stringify(etat)); } catch (_) { /* stockage refusé */ }
+      },
+      restaurer() {
+        let etat = null;
+        try { etat = JSON.parse(stockage()?.getItem(cle) || "null"); } catch (_) { /* illisible */ }
+        if (!etat || typeof etat !== "object") return;
+        for (const [nom, el] of Object.entries(champs)) {
+          const valeur = etat[nom];
+          if (el.type === "checkbox") el.checked = Boolean(valeur) && !el.disabled;
+          else if (el.options?.length) {
+            if ([...el.options].some(option => option.value === valeur)) el.value = valeur;
+          } else if (typeof valeur === "string") el.value = valeur;
+        }
+        for (const [nom, liste] of Object.entries(listes)) {
+          const gardes = new Set(Array.isArray(etat[nom]) ? etat[nom].map(String) : []);
+          for (const input of liste.filterInputs || []) input.checked = gardes.has(String(input.value));
+        }
+      }
+    };
+  }
+
   // Comparaison de dates (ou d'epochs) : les valeurs absentes en dernier.
   function parDate(gauche, droite) {
     const a = gauche == null || gauche === "" ? NaN : Number(gauche);
@@ -1539,6 +1575,7 @@
     menuForCapabilities,
     clocheModele,
     memoriserChoix,
+    filtresMemorises,
     parDate,
     appliquerModeFiche,
     poserLienRetour,
@@ -1863,7 +1900,7 @@
   "use strict";
 
   const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl,
-    memoriserChoix, parDate,
+    memoriserChoix, filtresMemorises, parDate,
     appliquerModeFiche, poserLienRetour, historiquePour, renderHistorique } = globalThis.R3GristViews;
 
   const MCT_TABLE = "Documents_MCT";
@@ -2743,6 +2780,11 @@
     elements.impactFilter.value = "";
   }
 
+  const filtresGardes = filtresMemorises("r3-filtres:mct", {
+    statut: elements.statusFilter, categorie: elements.categoryFilter, type: elements.typeFilter,
+    auteur: elements.authorFilter, diffusion: elements.diffusionFilter, impact: elements.impactFilter
+  });
+
   function initialiserFiltresParDefaut() {
     reinitialiserFiltresPourLien();
     elements.statusFilter.value = DEFAULT_STATUS_FILTER;
@@ -3155,6 +3197,7 @@
       }
 
       renderFilterOptions();
+      if (!state.initialized) filtresGardes.restaurer();
       appliquerDocumentDemande(state.initialized);
       renderCatalogue();
       state.initialized = true;
@@ -3253,7 +3296,8 @@
   ].forEach(select => select.addEventListener("change", renderCatalogue));
   memoriserChoix(elements.sortSelect, "r3-tri:mct");
   elements.sortSelect.addEventListener("change", renderCatalogue);
-  elements.resetFilters.addEventListener("click", resetFilters);
+  elements.resetFilters.addEventListener("click", () => { resetFilters(); filtresGardes.sauver(); });
+  elements.filtersPanel.addEventListener("change", filtresGardes.sauver);
   elements.refresh.addEventListener("click", loadData);
   elements.editForm.addEventListener("submit", submitEditor);
   elements.cancelEdit.addEventListener("click", () => fermerEdition());
