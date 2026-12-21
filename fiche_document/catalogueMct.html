@@ -575,6 +575,10 @@
   }
   body.r3-shell-ready .portfolio-panel { padding: 0; }
   body.r3-shell-ready .portfolio-panel .panel-heading { margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--r3-border); }
+  /* Menu « Trier par » : seconde ligne de l'en-tête de liste, qui reste collé en haut. */
+  .portfolio-panel .panel-heading { flex-wrap: wrap; row-gap: 8px; }
+  .tri-liste { display: flex; flex-basis: 100%; align-items: center; gap: 8px; color: var(--r3-text-muted); font-size: 11px; font-weight: 650; }
+  .tri-liste select { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid var(--r3-border-strong); border-radius: 6px; background: var(--r3-surface); color: var(--r3-text); font: inherit; font-weight: 400; }
   body.r3-shell-ready .portfolio-panel .section-number { display: none; }
   body.r3-shell-ready .portfolio-panel .panel-heading h2 { font-size: 13px; }
   body.r3-shell-ready .action-list { gap: 0; }
@@ -784,6 +788,16 @@
           <h2 id="portfolio-title">Documents</h2>
         </div>
         <strong id="portfolio-count" class="count-badge">—</strong>
+        <label class="tri-liste">Trier par
+          <select id="sort-select">
+            <option value="code">Code</option>
+            <option value="titre">Titre</option>
+            <option value="publication">Dernière publication (récente d’abord)</option>
+            <option value="revue">Dernière revue (ancienne d’abord)</option>
+            <option value="categorie">Catégorie</option>
+            <option value="impact">Impact ADR-FR</option>
+          </select>
+        </label>
       </div>
       <div id="action-list" class="action-list"></div>
       <div id="empty-actions" class="empty-state" hidden>Aucun document ne correspond aux filtres.</div>
@@ -1407,6 +1421,27 @@
     return epingle ? [epingle, ...liste] : liste;
   }
 
+  // Menu retenu par le navigateur (une clé par page, même origine pour toutes) :
+  // relu au chargement s'il désigne encore une option, réécrit à chaque choix.
+  function memoriserChoix(select, cle) {
+    try {
+      const garde = globalThis.localStorage?.getItem(cle);
+      if (garde && [...(select.options || [])].some(option => option.value === garde)) select.value = garde;
+    } catch (_) { /* stockage refusé : le choix vaut pour la page ouverte */ }
+    select.addEventListener("change", () => {
+      try { globalThis.localStorage?.setItem(cle, select.value); } catch (_) { /* idem */ }
+    });
+  }
+
+  // Comparaison de dates (ou d'epochs) : les valeurs absentes en dernier.
+  function parDate(gauche, droite) {
+    const a = gauche == null || gauche === "" ? NaN : Number(gauche);
+    const b = droite == null || droite === "" ? NaN : Number(droite);
+    if (Number.isNaN(a) || a === 0) return Number.isNaN(b) || b === 0 ? 0 : 1;
+    if (Number.isNaN(b) || b === 0) return -1;
+    return a - b;
+  }
+
   // Les pages fiches des quatre domaines partagent le même squelette et les
   // mêmes identifiants dans les gabarits : la mise en mode vit donc ici plutôt
   // qu'en quatre copies.
@@ -1516,6 +1551,8 @@
     menuForCapabilities,
     clocheModele,
     avecEpingle,
+    memoriserChoix,
+    parDate,
     appliquerModeFiche,
     poserLienRetour,
     historiquePour,
@@ -1844,6 +1881,7 @@ globalThis.R3ModeFiche = { retour: "📚 R3-GEN-L1 • Documents du MCT" };
   "use strict";
 
   const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl, avecEpingle,
+    memoriserChoix, parDate,
     appliquerModeFiche, poserLienRetour, historiquePour, renderHistorique } = globalThis.R3GristViews;
 
   const MCT_TABLE = "Documents_MCT";
@@ -1862,6 +1900,7 @@ globalThis.R3ModeFiche = { retour: "📚 R3-GEN-L1 • Documents du MCT" };
     review: document.getElementById("metric-review"),
     impacted: document.getElementById("metric-impacted"),
     search: document.getElementById("search-input"),
+    sortSelect: document.getElementById("sort-select"),
     searchSuggestions: document.getElementById("search-suggestions"),
     searchError: document.getElementById("search-error"),
     statusFilter: document.getElementById("status-filter"),
@@ -2688,9 +2727,29 @@ globalThis.R3ModeFiche = { retour: "📚 R3-GEN-L1 • Documents du MCT" };
       if (impact && impactLevel(doc) !== impact) return false;
       if (!matchesSearch(state.searchIndexes.get(doc.id), clauses)) return false;
       return true;
-    }).sort((left, right) => collator.compare(left.Code || "", right.Code || "")
-      || collator.compare(left.Titre || "", right.Titre || ""));
-    return avecEpingle(visibles, state.epingleId, state.documents);
+    });
+    return avecEpingle(trierDocuments(visibles, elements.sortSelect.value), state.epingleId, state.documents);
+  }
+
+  // Tri de la liste : les documents hors vigueur passent après ceux en vigueur ;
+  // à égalité, le code puis le titre départagent. Dates absentes en dernier.
+  const RANG_IMPACT = { evaluer: 0, oui: 1, non: 2 };
+  const TRIS_DOCUMENTS = {
+    code: () => 0,
+    titre: (a, b) => collator.compare(a.Titre || "", b.Titre || ""),
+    publication: (a, b) => parDate(-Number(a.Date_de_publication_de_la_derniere_version || 0),
+      -Number(b.Date_de_publication_de_la_derniere_version || 0)),
+    revue: (a, b) => parDate(a.Date_de_la_derniere_revue_du_contenu, b.Date_de_la_derniere_revue_du_contenu),
+    // « SSC • Surveillance continue » : l'ordre des codes, comme dans le filtre.
+    categorie: (a, b) => collator.compare(validScalar(a.Categorie) ? categoryFilterLabel(validScalar(a.Categorie)) : "\uffff",
+      validScalar(b.Categorie) ? categoryFilterLabel(validScalar(b.Categorie)) : "\uffff"),
+    impact: (a, b) => RANG_IMPACT[impactLevel(a)] - RANG_IMPACT[impactLevel(b)]
+  };
+
+  function trierDocuments(documents, cle) {
+    const tri = TRIS_DOCUMENTS[cle] || TRIS_DOCUMENTS.code;
+    return [...documents].sort((a, b) => Number(!inForce(a)) - Number(!inForce(b))
+      || tri(a, b) || collator.compare(a.Code || "", b.Code || "") || collator.compare(a.Titre || "", b.Titre || ""));
   }
 
   function reinitialiserFiltresPourLien() {
@@ -3216,6 +3275,8 @@ globalThis.R3ModeFiche = { retour: "📚 R3-GEN-L1 • Documents du MCT" };
     elements.diffusionFilter,
     elements.impactFilter
   ].forEach(select => select.addEventListener("change", renderApresFiltre));
+  memoriserChoix(elements.sortSelect, "r3-tri:mct");
+  elements.sortSelect.addEventListener("change", renderCatalogue);
   elements.resetFilters.addEventListener("click", resetFilters);
   elements.refresh.addEventListener("click", loadData);
   elements.editForm.addEventListener("submit", submitEditor);

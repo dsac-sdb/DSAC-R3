@@ -575,6 +575,10 @@
   }
   body.r3-shell-ready .portfolio-panel { padding: 0; }
   body.r3-shell-ready .portfolio-panel .panel-heading { margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--r3-border); }
+  /* Menu « Trier par » : seconde ligne de l'en-tête de liste, qui reste collé en haut. */
+  .portfolio-panel .panel-heading { flex-wrap: wrap; row-gap: 8px; }
+  .tri-liste { display: flex; flex-basis: 100%; align-items: center; gap: 8px; color: var(--r3-text-muted); font-size: 11px; font-weight: 650; }
+  .tri-liste select { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid var(--r3-border-strong); border-radius: 6px; background: var(--r3-surface); color: var(--r3-text); font: inherit; font-weight: 400; }
   body.r3-shell-ready .portfolio-panel .section-number { display: none; }
   body.r3-shell-ready .portfolio-panel .panel-heading h2 { font-size: 13px; }
   body.r3-shell-ready .action-list { gap: 0; }
@@ -816,6 +820,17 @@
             <span aria-hidden="true">＋</span> Ajouter une action
           </button>
         </div>
+        <label class="tri-liste">Trier par
+          <select id="sort-select">
+            <option value="echeance">Échéance</option>
+            <option value="priorite">Priorité</option>
+            <option value="avancement">Avancement</option>
+            <option value="commentaire">Dernier commentaire</option>
+            <option value="creation">Date de création</option>
+            <option value="responsable">Responsable</option>
+            <option value="titre">Titre</option>
+          </select>
+        </label>
       </div>
       <div id="action-list" class="action-list"></div>
       <div id="empty-actions" class="empty-state" hidden>Aucune action ne correspond aux filtres.</div>
@@ -1983,6 +1998,27 @@
     return epingle ? [epingle, ...liste] : liste;
   }
 
+  // Menu retenu par le navigateur (une clé par page, même origine pour toutes) :
+  // relu au chargement s'il désigne encore une option, réécrit à chaque choix.
+  function memoriserChoix(select, cle) {
+    try {
+      const garde = globalThis.localStorage?.getItem(cle);
+      if (garde && [...(select.options || [])].some(option => option.value === garde)) select.value = garde;
+    } catch (_) { /* stockage refusé : le choix vaut pour la page ouverte */ }
+    select.addEventListener("change", () => {
+      try { globalThis.localStorage?.setItem(cle, select.value); } catch (_) { /* idem */ }
+    });
+  }
+
+  // Comparaison de dates (ou d'epochs) : les valeurs absentes en dernier.
+  function parDate(gauche, droite) {
+    const a = gauche == null || gauche === "" ? NaN : Number(gauche);
+    const b = droite == null || droite === "" ? NaN : Number(droite);
+    if (Number.isNaN(a) || a === 0) return Number.isNaN(b) || b === 0 ? 0 : 1;
+    if (Number.isNaN(b) || b === 0) return -1;
+    return a - b;
+  }
+
   // Les pages fiches des quatre domaines partagent le même squelette et les
   // mêmes identifiants dans les gabarits : la mise en mode vit donc ici plutôt
   // qu'en quatre copies.
@@ -2092,6 +2128,8 @@
     menuForCapabilities,
     clocheModele,
     avecEpingle,
+    memoriserChoix,
+    parDate,
     appliquerModeFiche,
     poserLienRetour,
     historiquePour,
@@ -2420,6 +2458,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   "use strict";
 
   const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl, avecEpingle,
+    memoriserChoix, parDate,
     appliquerModeFiche, poserLienRetour, historiquePour, renderHistorique } = globalThis.R3GristViews;
 
   // La page fiche est la cible des permaliens : elle n'a qu'un contrat, afficher
@@ -2438,6 +2477,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     soon: document.getElementById("metric-soon"),
     overdue: document.getElementById("metric-overdue"),
     search: document.getElementById("search-input"),
+    sortSelect: document.getElementById("sort-select"),
     searchSuggestions: document.getElementById("search-suggestions"),
     searchError: document.getElementById("search-error"),
     statusFilter: document.getElementById("status-filter"),
@@ -3152,12 +3192,33 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       if (tags.size && !choiceValues(action.Etiquettes).some(tag => tags.has(String(tag)))) return false;
       if (clauses.length && !matchesSearch(state.searchIndexes.get(action.id), clauses)) return false;
       return true;
-    }).sort((left, right) => {
-      const leftDate = Number(left.Prochaine_echeance) || Number.POSITIVE_INFINITY;
-      const rightDate = Number(right.Prochaine_echeance) || Number.POSITIVE_INFINITY;
-      return leftDate - rightDate || collator.compare(left.Titre || "", right.Titre || "");
     });
-    return avecEpingle(visibles, state.epingleId, state.actions);
+    return avecEpingle(trierActions(visibles, elements.sortSelect.value), state.epingleId, state.actions);
+  }
+
+  // Tri de la liste (menu « Trier par ») : les actions closes passent toujours
+  // après les ouvertes ; à égalité, l'échéance puis le titre départagent.
+  const RANG_PRIORITE = { Important: 0, Moyen: 1, Faible: 2 };
+  const TRIS_ACTIONS = {
+    echeance: (a, b) => parDate(actionDeadline(a), actionDeadline(b)),
+    priorite: (a, b) => (RANG_PRIORITE[a.Priorite] ?? 9) - (RANG_PRIORITE[b.Priorite] ?? 9),
+    avancement: (a, b) => referenceOrder(reference(a.Avancement)) - referenceOrder(reference(b.Avancement)),
+    commentaire: (a, b) => parDate(-dernierCommentaire(a), -dernierCommentaire(b)),
+    creation: (a, b) => parDate(-Number(a.Date_de_creation || 0), -Number(b.Date_de_creation || 0)),
+    responsable: (a, b) => collator.compare(agentLabel(a.Responsable) || "\uffff", agentLabel(b.Responsable) || "\uffff"),
+    titre: (a, b) => collator.compare(a.Titre || "", b.Titre || "")
+  };
+
+  // Date du commentaire le plus récent ; à défaut, la création de l'action.
+  function dernierCommentaire(action) {
+    const dates = (state.commentsByAction.get(action.id) || []).map(c => Number(c.Date_de_publication) || 0);
+    return Math.max(0, ...dates) || Number(action.Date_de_creation) || 0;
+  }
+
+  function trierActions(actions, cle) {
+    const tri = TRIS_ACTIONS[cle] || TRIS_ACTIONS.echeance;
+    return [...actions].sort((a, b) => Number(isClosed(a)) - Number(isClosed(b))
+      || tri(a, b) || TRIS_ACTIONS.echeance(a, b) || collator.compare(a.Titre || "", b.Titre || ""));
   }
 
   function actionConcernsAgent(action, agentId) {
@@ -5697,6 +5758,8 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
 
   elements.search.addEventListener("input", scheduleRender);
   elements.ownerFilter.addEventListener("input", scheduleRender);
+  memoriserChoix(elements.sortSelect, "r3-tri:actions");
+  elements.sortSelect.addEventListener("change", renderDashboard);
   elements.statusFilter.addEventListener("change", renderApresFiltre);
   elements.priorityFilter.addEventListener("change", renderApresFiltre);
   elements.deadlineFilter.addEventListener("change", renderApresFiltre);
