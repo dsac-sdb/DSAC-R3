@@ -1969,6 +1969,7 @@
       annuaireTousServices: active && Boolean(agent?.Annuaire_tous_services),
       gestionMct: active && Boolean(agent?.Gestion_MCT),
       gestionSuggestions: active && Boolean(agent?.Gestion_suggestions),
+      gestionEtiquettes: active && Boolean(agent?.Gestion_etiquettes),
       activity: active && Boolean(options.activity),
       publications: active && Boolean(options.publications),
       realOwner: Boolean(options.realOwner)
@@ -2612,6 +2613,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     services: [],
     processus: [],
     tags: [],
+    etiquettes: new Map(),
     attachments: new Map(),
     attachmentToken: null,
     searchIndexes: new Map(),
@@ -2770,15 +2772,56 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     ));
   }
 
-  function choicesOfColumn(columns, tables, tableId, colId) {
-    const tableRef = rowsFromTable(tables).find(row => row.tableId === tableId)?.id;
-    const column = rowsFromTable(columns).find(row => row.parentId === tableRef && row.colId === colId);
-    try {
-      const options = JSON.parse(column?.widgetOptions || "{}");
-      return Array.isArray(options.choices) ? options.choices.map(String) : [];
-    } catch (_) {
-      return [];
-    }
+  // Étiquettes en table depuis le 2026-12-21 : Actions.Etiquettes porte des
+  // Row IDs. Celles créées avec l'action en cours d'enregistrement n'ont pas
+  // encore de ligne : leur nom attend ici, le temps d'écrire l'historique.
+  const etiquettesEnAttente = new Map();
+  const NOUVELLE = "nouvelle:";
+
+  function nomEtiquette(id) {
+    return state.etiquettes.get(Number(id))?.Nom || etiquettesEnAttente.get(Number(id)) || "";
+  }
+
+  function etiquettesDe(action) {
+    return refListIds(action?.Etiquettes).map(nomEtiquette).filter(Boolean);
+  }
+
+  // Deux noms sont le même s'ils ne diffèrent que par la casse, les accents ou
+  // un pluriel en « s » : « methode » retrouve « Méthodes ».
+  function cleEtiquette(nom) {
+    return normalize(nom).split(" ").map(mot => mot.replace(/s$/, "")).join(" ").trim();
+  }
+
+  // Création libre (2026-12-21), proposée en dernier, après les étiquettes
+  // proches. Un nom déjà pris n'en crée pas de seconde ; pris par une étiquette
+  // archivée, il est signalé sans être proposé.
+  function creationEtiquette(saisie, source) {
+    const nom = String(saisie || "").trim().replace(/\s+/g, " ");
+    if (!nom || !canManageActions()) return null;
+    const existante = source.find(item => cleEtiquette(item.label) === cleEtiquette(nom));
+    if (existante?.cache) return { info: true, label: `« ${existante.label} » est archivée`, hint: "choisissez-en une autre" };
+    if (existante) return null;
+    return { value: NOUVELLE + nom, label: `Créer « ${nom} »`, hint: "nouvelle étiquette" };
+  }
+
+  // Une étiquette créée part dans le même lot que l'action, sous un Row ID
+  // choisi ici : l'action la cite sans attendre le retour de Grist, et un
+  // rechargement d'iframe ne peut séparer l'une de l'autre.
+  // ponytail: deux créations simultanées visent le même Row ID ; la seconde
+  // échoue et se refait après actualisation. Rare à cette échelle.
+  function etiquettesEditeur(valeurs) {
+    etiquettesEnAttente.clear();
+    let prochain = Math.max(0, ...state.etiquettes.keys()) + 1;
+    return valeurs.map(valeur => {
+      if (!valeur.startsWith(NOUVELLE)) return Number(valeur);
+      const id = prochain++;
+      etiquettesEnAttente.set(id, valeur.slice(NOUVELLE.length));
+      return id;
+    });
+  }
+
+  function creationsEtiquettes() {
+    return [...etiquettesEnAttente].map(([id, Nom]) => ["AddRecord", "Etiquettes", id, { Nom }]);
   }
 
   async function getPermalinkTarget() {
@@ -3077,7 +3120,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       suggestions: () => state.mctDocuments.flatMap(item => [item.code, item.title])
     },
     {
-      key: "Etiquettes", query: "etiquettes", label: "Étiquettes", values: action => choiceValues(action.Etiquettes),
+      key: "Etiquettes", query: "etiquettes", label: "Étiquettes", values: action => etiquettesDe(action),
       suggestions: () => state.tags
     },
     {
@@ -3238,7 +3281,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       const visibleServices = new Set(refListIds(action.Visibilite).map(String));
       if (visibility === "mine" && !visibleServices.has(String(currentAgentServiceId()))) return false;
       if (visibility === "all" && visibleServices.size) return false;
-      if (tags.size && !choiceValues(action.Etiquettes).some(tag => tags.has(String(tag)))) return false;
+      if (tags.size && !refListIds(action.Etiquettes).some(id => tags.has(String(id)))) return false;
       if (instances.size && !instances.has(String(action.Instance_de_pilotage))) return false;
       if (processus.size && !refListIds(action.Processus).some(id => processus.has(String(id)))) return false;
       if (clauses.length && !matchesSearch(state.searchIndexes.get(action.id), clauses)) return false;
@@ -3420,8 +3463,12 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
 
   // Les etiquettes se choisissent a la frappe : un multi-select au Ctrl-clic
   // n'etait pas utilisable. Meme controle a bulles que les documents du MCT.
+  // Les archivées restent dans la source pour nommer leurs bulles, sans être
+  // proposées (cache).
   function tagSource() {
-    return state.tags.map(tag => ({ value: tag, label: tag }));
+    return [...state.etiquettes.values()]
+      .sort((a, b) => collator.compare(a.Nom || "", b.Nom || ""))
+      .map(e => ({ value: String(e.id), label: e.Nom, cache: Boolean(e.Archivee) }));
   }
 
   function pickerSelection(input) {
@@ -3435,7 +3482,8 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     const labels = new Map(input.pickerSource().map(item => [String(item.value), item.label]));
     container.replaceChildren();
     for (const value of pickerSelection(input)) {
-      const libelle = labels.get(value) || value;
+      const libelle = labels.get(value)
+        || (value.startsWith(NOUVELLE) ? `${value.slice(NOUVELLE.length)} (nouvelle)` : value);
       const token = make("span", "token-input-token");
       token.appendChild(make("span", "", libelle));
       const remove = make("button", "", "×");
@@ -3478,6 +3526,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     let activeIndex = -1;
 
     function choose(item) {
+      if (item.info) return;
       const selection = pickerSelection(input);
       if (selection.size >= limite) selection.clear();
       selection.add(String(item.value));
@@ -3494,14 +3543,17 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       const query = normalize(input.value);
       const used = pickerSelection(input);
       matches = input.pickerSource()
-        .filter(item => !used.has(String(item.value)))
+        .filter(item => !item.cache && !used.has(String(item.value)))
         .filter(item => !query || normalize(`${item.label} ${item.hint || ""}`).includes(query))
         .slice(0, 10);
+      const creation = input.pickerCreation?.(input.value, input.pickerSource());
+      if (creation) matches.push(creation);
       activeIndex = matches.length ? 0 : -1;
       menu.replaceChildren(...matches.map(item => {
         const button = make("button", "autocomplete-option");
         button.type = "button";
         button.setAttribute("role", "option");
+        if (item.info) button.disabled = true;
         button.appendChild(make("strong", "", item.label));
         if (item.hint) button.appendChild(make("small", "", item.hint));
         button.addEventListener("mousedown", event => event.preventDefault());
@@ -3629,10 +3681,14 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
         elements.agentsList.appendChild(option);
       });
 
+    // Une étiquette archivée reste filtrable tant qu'elle sert.
     fillCheckboxFilter(
       elements.tagsFilter,
       elements.tagsFilterSummary,
-      state.tags.map(tag => ({ value: tag, label: tag })),
+      [...state.etiquettes.values()]
+        .filter(e => !e.Archivee || e.Nb_actions)
+        .sort((a, b) => collator.compare(a.Nom || "", b.Nom || ""))
+        .map(e => ({ value: e.id, label: e.Archivee ? `${e.Nom} (archivée)` : e.Nom })),
       "Toutes les étiquettes"
     );
     fillCheckboxFilter(
@@ -3751,7 +3807,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
         meta.appendChild(make("span", "", `${ouvertes} sous-action${ouvertes > 1 ? "s" : ""} ouverte${ouvertes > 1 ? "s" : ""}`));
       }
       button.appendChild(meta);
-      const etiquettes = choiceValues(action.Etiquettes);
+      const etiquettes = etiquettesDe(action);
       if (etiquettes.length) button.appendChild(chipValues(etiquettes));
       button.addEventListener("click", () => {
         state.selectedActionId = action.id;
@@ -4235,7 +4291,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     const copy = make("div", "action-header-copy");
     copy.appendChild(make("span", "action-kicker", `${kind.toUpperCase()} #${action.id}`));
     copy.appendChild(make("h2", "", action.Titre || `${kind} #${action.id}`));
-    const etiquettes = choiceValues(action.Etiquettes);
+    const etiquettes = etiquettesDe(action);
     if (etiquettes.length) copy.appendChild(chipValues(etiquettes));
     container.appendChild(copy);
 
@@ -5283,7 +5339,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     fields.prochaine_echeance.value = dateInputValue(action.Prochaine_echeance_saisie);
     appliquerModeProchaine(fields);
     fields.echeance_finale.value = dateInputValue(action.Echeance_finale);
-    setPickerSelection(fields.etiquettes, elements.editEtiquettesTokens, choiceValues(action.Etiquettes));
+    setPickerSelection(fields.etiquettes, elements.editEtiquettesTokens, refListIds(action.Etiquettes));
     setMctSelection(fields.mct, elements.editMctTokens, refListIds(action.Elements_du_MCT_concerne));
     setAgentSelection(fields.parties_interessees, elements.editPartiesTokens, refListIds(action.Parties_interessees));
     renderResourceEditor(action);
@@ -5478,7 +5534,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     Processus: "Processus"
   };
 
-  const LISTES = ["Parties_interessees", "Visibilite", "Processus", "Elements_du_MCT_concerne"];
+  const LISTES = ["Parties_interessees", "Visibilite", "Processus", "Elements_du_MCT_concerne", "Etiquettes"];
   const DATES = ["Prochaine_echeance_saisie", "Echeance_finale", "Date_de_fin"];
 
   // Ce que l'historique affiche : des libelles, pas des Row IDs.
@@ -5487,7 +5543,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     if (valeur === null || valeur === undefined || valeur === "") return "";
     if (["Avancement", "Estimation_charge", "Instance_de_pilotage"].includes(champ)) return referenceLabel(valeur) || "";
     if (champ === "Responsable") return agentLabel(valeur) || "";
-    if (champ === "Etiquettes") return choiceValues(valeur).join(", ");
+    if (champ === "Etiquettes") return etiquettesDe({ Etiquettes: valeur }).join(", ");
     if (champ === "Parties_interessees") return refListIds(valeur).map(agentLabel).filter(Boolean).join(", ");
     if (champ === "Visibilite" || champ === "Processus") return refListIds(valeur).map(referenceLabel).filter(Boolean).join(", ");
     if (champ === "Elements_du_MCT_concerne") {
@@ -5501,9 +5557,6 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   // compter, et un libelle identique peut masquer deux references distinctes.
   function comparable(champ, valeur) {
     if (LISTES.includes(champ)) return refListIds(valeur).slice().sort((a, b) => a - b).join(",");
-    // ChoiceList : des chaines, que refListIds jetterait — et dont l'ordre ne
-    // compte pas davantage que celui d'une RefList.
-    if (champ === "Etiquettes") return choiceValues(valeur).slice().sort(collator.compare).join(",");
     if (champ === "Prochaine_echeance_calculee") return valeur ? "1" : "";
     const brut = validScalar(valeur);
     return brut === null || brut === undefined ? "" : String(brut);
@@ -5589,7 +5642,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       Echeance_finale: dateToGrist(fields.echeance_finale.value),
       Date_de_fin: dateDeFinAuto(fields.avancement.value ? Number(fields.avancement.value) : null,
         state.editingSnapshot),
-      Etiquettes: ["L", ...pickerValues(fields.etiquettes, "Étiquettes")],
+      Etiquettes: ["L", ...etiquettesEditeur(pickerValues(fields.etiquettes, "Étiquettes"))],
       Elements_du_MCT_concerne: mctRefList(fields.mct),
       Parties_interessees: agentRefList(fields.parties_interessees),
       // Vide = aucune restriction, convention retenue a l'import des plans.
@@ -5642,11 +5695,11 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     let savedId = actionId;
     try {
       if (creating) {
-        const result = await grist.docApi.applyUserActions([["AddRecord", "Actions", null, {
+        const result = await grist.docApi.applyUserActions([...creationsEtiquettes(), ["AddRecord", "Actions", null, {
           ...update,
           Date_de_creation: dateToGrist(localToday())
         }]]);
-        const returned = result?.retValues?.[0];
+        const returned = result?.retValues?.at(-1);
         savedId = Number(typeof returned === "object" ? returned?.id : returned);
         if (!Number.isFinite(savedId)) throw new Error("Grist n’a pas renvoyé le Row ID de la ligne créée.");
         state.selectedActionId = savedId;
@@ -5655,7 +5708,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
         // lot : un rechargement d'iframe apres l'ecriture ne peut plus perdre
         // les traces, ni laisser une action sans ses sous-actions.
         const sousActions = planSousActions(actionId, sousActionsDe(actionId), brouillons);
-        const lot = [["UpdateRecord", "Actions", actionId, update], ...sousActions.ecritures];
+        const lot = [...creationsEtiquettes(), ["UpdateRecord", "Actions", actionId, update], ...sousActions.ecritures];
         const commentaire = elements.parentCommentForm.elements.contenu.value.trim();
         if (commentaire) {
           lot.push(["AddRecord", "Actions_commentaires", null, {
@@ -5712,6 +5765,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       }
     } finally {
       state.saving = false;
+      etiquettesEnAttente.clear();
       elements.saveEdit.disabled = false;
       elements.saveEdit.textContent = creating ? "Créer l’action" : "Enregistrer";
     }
@@ -5731,7 +5785,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     elements.refresh.disabled = true;
     setNotice("Actualisation du portefeuille…");
     try {
-      const [actions, sousActions, comments, actionResources, agents, references, mct, context, columns, tables, attachments, access] = await Promise.all([
+      const [actions, sousActions, comments, actionResources, agents, references, mct, context, etiquettes, attachments, access] = await Promise.all([
         grist.docApi.fetchTable("Actions"),
         grist.docApi.fetchTable("Sous_actions"),
         grist.docApi.fetchTable("Actions_commentaires"),
@@ -5740,8 +5794,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
         grist.docApi.fetchTable("Referentiels"),
         grist.docApi.fetchTable("Documents_MCT"),
         grist.docApi.fetchTable("Contexte_utilisateur"),
-        grist.docApi.fetchTable("_grist_Tables_column"),
-        grist.docApi.fetchTable("_grist_Tables"),
+        grist.docApi.fetchTable("Etiquettes"),
         grist.docApi.fetchTable("_grist_Attachments"),
         grist.docApi.getAccessToken({ readOnly: true })
       ]);
@@ -5765,10 +5818,8 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       state.steeringBodies = referencesFor("Instance de pilotage");
       state.services = referencesFor("Service");
       state.processus = referencesFor("Processus");
-      state.tags = [...new Set([
-        ...choicesOfColumn(columns, tables, "Actions", "Etiquettes"),
-        ...state.actions.flatMap(action => choiceValues(action.Etiquettes))
-      ].filter(Boolean).map(String))].sort(collator.compare);
+      state.etiquettes = new Map(rowsFromTable(etiquettes).map(row => [row.id, row]));
+      state.tags = [...state.etiquettes.values()].filter(e => !e.Archivee).map(e => e.Nom).sort(collator.compare);
 
       state.mct = new Map(rowsFromTable(mct).map(row => [row.id, row]));
       state.mctDocuments = [...state.mct.values()]
@@ -5930,6 +5981,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     elements.editResponsableAvatar, elements.editResponsableAutocomplete);
   setupMctAutocomplete(elements.editMct, elements.editMctSuggestions, elements.editMctTokens);
   setupTokenPicker(elements.editEtiquettes, elements.editEtiquettesSuggestions, elements.editEtiquettesTokens, tagSource);
+  elements.editEtiquettes.pickerCreation = creationEtiquette;
   setupAgentListAutocomplete(elements.editParties, elements.editPartiesSuggestions, elements.editPartiesTokens);
   setupDismissibleDetails(document);
   setupSearchHelpPositioning(document, window);

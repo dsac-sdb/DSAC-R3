@@ -726,6 +726,26 @@
         date de R3-REF-L3-ext dans le MCT. Réservé aux agents DSAC/ANA.</small>
     </form>
   </section>
+
+  <section id="etiquettes-panel" class="panel outil" aria-labelledby="etiquettes-titre" hidden>
+    <div class="panel-heading">
+      <h2 id="etiquettes-titre">Étiquettes des actions</h2>
+      <small id="etiquettes-resume" class="panel-hint"></small>
+    </div>
+    <p class="outil-description">Les rédacteurs créent leurs étiquettes depuis le Pilotage ; elles
+      s’entretiennent ici. Renommer : les actions suivent. Archiver : l’étiquette n’est plus proposée
+      mais reste sur les actions qui la portent. Fusionner : les actions d’un doublon passent sur
+      l’étiquette gardée, et le doublon disparaît. Réservé aux agents DSAC/ANA.</p>
+    <form id="etiquettes-fusion" class="outil-actions">
+      <label>Fusionner <select name="source" required></select></label>
+      <label>dans <select name="cible" required></select></label>
+      <button class="button button-secondary" type="submit">Fusionner</button>
+    </form>
+    <table class="etiquettes">
+      <thead><tr><th>Nom</th><th>Actions</th><th>Archivée</th><th></th></tr></thead>
+      <tbody id="etiquettes-liste"></tbody>
+    </table>
+  </section>
 </main>
 
 <style>
@@ -767,6 +787,13 @@
 
   .button { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; padding: 8px 13px; border: 1px solid transparent; border-radius: 7px; font-weight: 750; cursor: pointer; }
   .button:disabled { cursor: not-allowed; opacity: .6; }
+  #etiquettes-fusion { margin-bottom: 12px; font-size: 12px; }
+  #etiquettes-fusion select, .etiquettes input[type="text"] { padding: 5px 8px; border: 1px solid var(--r3-border-strong); border-radius: 6px; background: var(--r3-surface); color: var(--r3-text); }
+  .etiquettes { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .etiquettes th { text-align: left; color: var(--r3-text-muted); font-size: 10px; font-weight: 700; }
+  .etiquettes td, .etiquettes th { padding: 5px 8px; border-bottom: 1px solid var(--r3-border-subtle); }
+  .etiquettes input[type="text"] { width: 100%; }
+  .etiquettes .archivee input[type="text"] { color: var(--r3-text-muted); font-style: italic; }
   .button-primary { background: var(--r3-primary); color: var(--r3-primary-text); }
   .button-secondary { border-color: var(--r3-primary); background: var(--r3-surface); color: var(--r3-primary); }
   .button-secondary:hover:not(:disabled) { background: var(--r3-surface-hover); }
@@ -899,6 +926,7 @@
       annuaireTousServices: active && Boolean(agent?.Annuaire_tous_services),
       gestionMct: active && Boolean(agent?.Gestion_MCT),
       gestionSuggestions: active && Boolean(agent?.Gestion_suggestions),
+      gestionEtiquettes: active && Boolean(agent?.Gestion_etiquettes),
       activity: active && Boolean(options.activity),
       publications: active && Boolean(options.publications),
       realOwner: Boolean(options.realOwner)
@@ -1458,10 +1486,15 @@
     generer: document.getElementById("l3-generer"),
     form: document.getElementById("l3-nouvelle"),
     apercu: document.getElementById("l3-apercu"),
-    valider: document.getElementById("l3-valider")
+    valider: document.getElementById("l3-valider"),
+    etiquettesPanel: document.getElementById("etiquettes-panel"),
+    etiquettesResume: document.getElementById("etiquettes-resume"),
+    etiquettesFusion: document.getElementById("etiquettes-fusion"),
+    etiquettesListe: document.getElementById("etiquettes-liste")
   };
 
-  const state = { charge: false, documents: [], referentiels: new Map(), editions: [], historique: [], saving: false, brouillonPour: null };
+  const state = { charge: false, documents: [], referentiels: new Map(), editions: [], historique: [], saving: false, brouillonPour: null,
+    etiquettes: [], actions: [] };
 
   function rowsFromTable(table) {
     const columns = Object.keys(table || {});
@@ -1845,14 +1878,122 @@
     }
   }
 
+  // ---- Étiquettes des actions (2026-12-21) : entretien réservé à DSAC/ANA ----
+
+  // Même rapprochement que le Pilotage : casse, accents et pluriel en « s ».
+  function cleEtiquette(nom) {
+    return String(nom || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr-FR")
+      .trim().split(/\s+/).map(mot => mot.replace(/s$/, "")).join(" ");
+  }
+
+  function controleNom(nom, id, etiquettes) {
+    if (!nom) return "Le nom ne peut pas être vide.";
+    const doublon = etiquettes.find(e => e.id !== id && cleEtiquette(e.Nom) === cleEtiquette(nom));
+    return doublon ? `« ${doublon.Nom} » existe déjà : fusionnez plutôt les deux étiquettes.` : null;
+  }
+
+  // Les actions de la source passent sur la cible, sans doublon, puis la source
+  // disparaît : un seul lot. Sans ligne d'historique, comme le nettoyage du
+  // 2026-12-21 : une fusion n'est pas une décision sur l'action, elle ne
+  // notifie personne.
+  function actionsFusion(sourceId, cibleId, actions) {
+    const touchees = actions.filter(a => liste(a.Etiquettes).includes(sourceId));
+    const lot = touchees.length ? [["BulkUpdateRecord", "Actions", touchees.map(a => a.id), {
+      Etiquettes: touchees.map(a => ["L", ...new Set(liste(a.Etiquettes).map(id => (id === sourceId ? cibleId : id)))])
+    }]] : [];
+    return [...lot, ["RemoveRecord", "Etiquettes", sourceId]];
+  }
+
+  // Nb_actions compte toutes les actions, les vôtres ne sont que celles de vos
+  // processus : une fusion ou une suppression qui en oublierait laisserait des
+  // références mortes.
+  function horsDePortee(etiquette, actions) {
+    return Number(etiquette.Nb_actions || 0) - actions.filter(a => liste(a.Etiquettes).includes(etiquette.id)).length;
+  }
+
+  async function ecrireEtiquettes(lot, message) {
+    try {
+      await grist.docApi.applyUserActions(lot);
+      await loadData();
+      setNotice(message);
+    } catch (error) {
+      setNotice(`Étiquettes : écriture refusée (${error?.message || error}).`, true);
+      renderEtiquettes();
+    }
+  }
+
+  function renderEtiquettes() {
+    elements.etiquettesPanel.hidden = !capacites().gestionEtiquettes;
+    if (elements.etiquettesPanel.hidden) return;
+    const triees = [...state.etiquettes].sort((a, b) => collator.compare(a.Nom || "", b.Nom || ""));
+    const archivees = triees.filter(e => e.Archivee).length;
+    elements.etiquettesResume.textContent = `${triees.length} étiquette(s)${archivees ? `, dont ${archivees} archivée(s)` : ""}`;
+    for (const select of [elements.etiquettesFusion.elements.source, elements.etiquettesFusion.elements.cible]) {
+      const garde = select.value;
+      select.replaceChildren(new Option("—", ""), ...triees.map(e => new Option(`${e.Nom} (${e.Nb_actions || 0})`, e.id)));
+      select.value = garde;
+    }
+    elements.etiquettesListe.replaceChildren(...triees.map(e => {
+      const ligne = document.createElement("tr");
+      ligne.className = e.Archivee ? "archivee" : "";
+      const nom = Object.assign(document.createElement("input"), { type: "text", value: e.Nom || "" });
+      nom.setAttribute("aria-label", `Nom de l’étiquette ${e.Nom}`);
+      nom.addEventListener("change", () => {
+        const valeur = nom.value.trim().replace(/\s+/g, " ");
+        const erreur = controleNom(valeur, e.id, state.etiquettes);
+        if (erreur) {
+          nom.value = e.Nom;
+          setNotice(erreur, true);
+          return;
+        }
+        ecrireEtiquettes([["UpdateRecord", "Etiquettes", e.id, { Nom: valeur }]], `« ${e.Nom} » renommée en « ${valeur} ».`);
+      });
+      const archive = Object.assign(document.createElement("input"), { type: "checkbox", checked: Boolean(e.Archivee) });
+      archive.setAttribute("aria-label", `Archiver ${e.Nom}`);
+      archive.addEventListener("change", () => ecrireEtiquettes([["UpdateRecord", "Etiquettes", e.id, { Archivee: archive.checked }]],
+        `« ${e.Nom} » ${archive.checked ? "archivée" : "de nouveau proposée"}.`));
+      const cellule = contenu => { const td = document.createElement("td"); td.append(contenu); return td; };
+      const actionsLigne = document.createElement("td");
+      if (!Number(e.Nb_actions)) {
+        const supprimer = Object.assign(document.createElement("button"), { type: "button", className: "button button-secondary", textContent: "Supprimer" });
+        supprimer.addEventListener("click", () => ecrireEtiquettes([["RemoveRecord", "Etiquettes", e.id]], `« ${e.Nom} » supprimée.`));
+        actionsLigne.append(supprimer);
+      }
+      ligne.append(cellule(nom), cellule(String(e.Nb_actions || 0)), cellule(archive), actionsLigne);
+      return ligne;
+    }));
+  }
+
+  function fusionner(event) {
+    event.preventDefault();
+    const champs = elements.etiquettesFusion.elements;
+    const source = state.etiquettes.find(e => e.id === Number(champs.source.value));
+    const cible = state.etiquettes.find(e => e.id === Number(champs.cible.value));
+    if (!source || !cible || source === cible) {
+      setNotice("Choisissez deux étiquettes différentes.", true);
+      return;
+    }
+    const manquantes = horsDePortee(source, state.actions);
+    if (manquantes) {
+      setNotice(`« ${source.Nom} » porte ${manquantes} action(s) hors de vos processus : fusion impossible depuis votre compte.`, true);
+      return;
+    }
+    const lot = actionsFusion(source.id, cible.id, state.actions);
+    ecrireEtiquettes(lot, `« ${source.Nom} » fusionnée dans « ${cible.Nom} » (${lot.length > 1 ? lot[0][2].length : 0} action(s)).`);
+  }
+
   async function loadData() {
     try {
-      const [documents, referentiels, editions, historique] = await Promise.all([
+      const [documents, referentiels, editions, historique, etiquettes, actions] = await Promise.all([
         grist.docApi.fetchTable("Documents_MCT"),
         grist.docApi.fetchTable("Referentiels"),
         grist.docApi.fetchTable("Editions_documents"),
-        grist.docApi.fetchTable("Documents_MCT_historique")
+        grist.docApi.fetchTable("Documents_MCT_historique"),
+        grist.docApi.fetchTable("Etiquettes"),
+        grist.docApi.fetchTable("Actions")
       ]);
+      state.etiquettes = rowsFromTable(etiquettes);
+      state.actions = rowsFromTable(actions).map(a => ({ id: a.id, Etiquettes: a.Etiquettes }));
       state.documents = rowsFromTable(documents);
       state.referentiels = new Map(rowsFromTable(referentiels).map(row => [row.id, row]));
       state.editions = rowsFromTable(editions);
@@ -1860,6 +2001,7 @@
       state.charge = true;
       setNotice("");
       render();
+      renderEtiquettes();
     } catch (error) {
       setNotice(`Chargement impossible : ${error?.message || error}`, true);
     }
@@ -1869,7 +2011,8 @@
   elements.apercu.addEventListener("click", () => generer(true));
   elements.form.addEventListener("submit", valider);
   elements.form.addEventListener("input", render);
-  document.addEventListener("r3:capabilities-ready", render);
+  elements.etiquettesFusion.addEventListener("submit", fusionner);
+  document.addEventListener("r3:capabilities-ready", () => { render(); renderEtiquettes(); });
   grist.ready({ requiredAccess: "full" });
   loadData();
 })();
