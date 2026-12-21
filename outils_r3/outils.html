@@ -1,0 +1,1828 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>outils</title>
+<script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
+</head>
+<body>
+<script>
+  // Thème choisi dans les préférences (notification-preferences.js écrit la
+  // même clé), posé avant le premier rendu pour éviter un éclair clair. Sans
+  // choix, l'attribut reste absent et la page suit l'apparence de Grist.
+  try {
+    const theme = window.localStorage.getItem("r3-theme");
+    if (theme === "light" || theme === "dark") document.documentElement.dataset.r3Theme = theme;
+  } catch (_) { /* stockage refusé : apparence de Grist */ }
+</script>
+<style id="r3-design-tokens">
+  :root {
+    --r3-font: Marianne, "Segoe UI", system-ui, -apple-system, sans-serif;
+    --r3-text: var(--grist-theme-text, #14243a);
+    --r3-text-muted: var(--grist-theme-text-light, #5c6b7d);
+    --r3-border: var(--grist-theme-border, #c8d2df);
+    --r3-surface: var(--grist-theme-page-panels-main-panel-bg, #ffffff);
+    --r3-surface-soft: var(--grist-theme-bg-light, #f2f5f9);
+    --r3-surface-hover: var(--grist-theme-hover, #e8eef6);
+    --r3-primary: var(--grist-theme-control-primary-bg, #0f468c);
+    --r3-primary-text: var(--grist-theme-control-primary-fg, #ffffff);
+    --r3-accent: #f24b0f;
+    --r3-danger: var(--grist-theme-error-text, #b40000);
+    --r3-focus: var(--grist-theme-control-primary-bg, #0f468c);
+    /* Couleurs autrefois écrites en dur dans les widgets : la valeur claire est
+       celle d'origine, le mode sombre les redéfinit plus bas. */
+    --r3-border-strong: #9aa8b6;
+    --r3-border-subtle: #e3e8ee;
+    --r3-surface-subtle: #fafbfd;
+    --r3-surface-muted: #eef1f5;
+    --r3-surface-tint: #eef3f9;
+    --r3-surface-selected: #e8eef7;
+    --r3-avatar-bg: #dce9f7;
+    --r3-track: #c9d1dc;
+    --r3-accent-soft: #fde8e0;
+    --r3-primary-wash: rgba(15, 70, 140, .12);
+    --r3-text-label: #33465e;
+    --r3-text-accent: #2c4a70;
+    --r3-danger-text: #b60d03;
+    --r3-danger-ink: #8c0a02;
+    --r3-danger-border: #d8aaa7;
+    --r3-warning-text: #8a5d00;
+    --r3-warning-ink: #b83a0b;
+    /* Couleurs de statut (avancement, impact, suggestion), posées par les
+       scripts dans --status-color. */
+    --r3-status-green: #57BC02;
+    --r3-status-grey: #8a99a8;
+    --r3-status-navy: #0F468C;
+    --r3-status-orange: #F24B0F;
+    --r3-status-yellow: #E8A100;
+    --r3-status-blue: #4971A6;
+    --r3-status-red: #EA1105;
+    --r3-space-1: 4px;
+    --r3-space-2: 8px;
+    --r3-space-3: 12px;
+    --r3-space-4: 16px;
+    --r3-space-6: 24px;
+    --r3-radius-sm: 4px;
+    --r3-radius: 6px;
+    --r3-radius-lg: 8px;
+    color-scheme: light dark;
+  }
+
+  :root[data-grist-appearance="light"] { color-scheme: light; }
+  :root[data-grist-appearance="dark"] { color-scheme: dark; }
+  :root[data-grist-theme="HighContrastLight"] {
+    --r3-border: #000000;
+    --r3-focus: #000000;
+    --r3-surface-hover: #e5e5e5;
+  }
+
+  /* Choix explicite dans les préférences. Les valeurs sont posées en dur : les
+     variables de Grist suivent l'apparence de Grist, pas ce choix. color-scheme
+     est !important parce que l'API de Grist le fixe en style en ligne. */
+  :root[data-r3-theme="light"] {
+    color-scheme: light !important;
+    --r3-text: #14243a;
+    --r3-text-muted: #5c6b7d;
+    --r3-border: #c8d2df;
+    --r3-surface: #ffffff;
+    --r3-surface-soft: #f2f5f9;
+    --r3-surface-hover: #e8eef6;
+    --r3-primary: #0f468c;
+    --r3-primary-text: #ffffff;
+    --r3-danger: #b40000;
+    --r3-focus: #0f468c;
+  }
+
+  /* Mode sombre : choisi, ou hérité de Grist faute de choix. Seules les couleurs
+     passées par une variable basculent ; restent fixes, à dessein, le bandeau
+     bleu (barre de menu, logo, bandeau d'origine des widgets), les ombres et le
+     voile des boîtes modales. Une autre couleur restée claire en sombre est
+     écrite en dur et doit devenir une variable. Les variables --green-soft
+     et suivantes sont celles des widgets (Pilotage, Annuaire, MCT, Suggestions,
+     Préférences) : le sélecteur, plus précis que leur :root, l'emporte. */
+  :root[data-r3-theme="dark"],
+  :root[data-grist-appearance="dark"]:not([data-r3-theme]) {
+    color-scheme: dark !important;
+    --r3-text: #e3e9f1;
+    --r3-text-muted: #9fadbd;
+    --r3-border: #3a4859;
+    --r3-surface: #1a2330;
+    --r3-surface-soft: #121924;
+    --r3-surface-hover: #24324a;
+    --r3-primary: #7ea8e6;
+    --r3-primary-text: #0d1726;
+    --r3-danger: #ff8f87;
+    --r3-focus: #9cc0ff;
+    --r3-border-strong: #55677c;
+    --r3-border-subtle: #2a3646;
+    --r3-surface-subtle: #1e2836;
+    --r3-surface-muted: #19212c;
+    --r3-surface-tint: #1f2b3b;
+    --r3-surface-selected: #263a57;
+    --r3-avatar-bg: #2a4160;
+    --r3-track: #3a4859;
+    --r3-accent-soft: #432317;
+    --r3-primary-wash: rgba(126, 168, 230, .18);
+    --r3-text-label: #c3cedb;
+    --r3-text-accent: #b9cff0;
+    --r3-danger-text: #ff8f87;
+    --r3-danger-ink: #ff9c93;
+    --r3-danger-border: #7a3b38;
+    --r3-warning-text: #f0c35a;
+    --r3-warning-ink: #f5a37f;
+    --r3-status-green: #7fd13b;
+    --r3-status-grey: #8d9bab;
+    --r3-status-navy: #7ea8e6;
+    --r3-status-orange: #ff7a45;
+    --r3-status-yellow: #f0b429;
+    --r3-status-blue: #8fb0dc;
+    --r3-status-red: #ff6b61;
+    --blue-mid: #8fb0dc;
+    --green-ink: #9fd66a;
+    --green-soft: #1f3418;
+    --orange-soft: #432317;
+    --yellow-ink: #f0c35a;
+    --yellow-soft: #3b3014;
+    --red-soft: #45201f;
+    --grey: #8d9bab;
+  }
+</style>
+
+<a class="r3-skip-link" href="#r3-main">Aller au contenu principal</a>
+<header id="r3-app-nav" class="r3-app-header">
+  <span class="r3-app-brand" aria-label="Application DSAC R3">
+    <span class="r3-app-logo" aria-hidden="true">DSAC</span>
+    <span class="r3-app-brand-label">R3</span>
+  </span>
+  <nav class="r3-nav" aria-label="Navigation principale">
+    <details id="r3-nav-details" class="r3-nav-details">
+      <summary class="r3-nav-summary" aria-label="Menu de navigation">
+        <span id="r3-nav-current-emoji" class="r3-nav-emoji" aria-hidden="true">🧭</span>
+        <span id="r3-nav-current" class="r3-nav-current">Navigation</span>
+        <span class="r3-nav-caret" aria-hidden="true">▾</span>
+      </summary>
+      <div id="r3-nav-list" class="r3-nav-list"></div>
+    </details>
+  </nav>
+  <div class="r3-app-actions">
+  <div id="r3-bell" class="r3-bell" hidden>
+    <button id="r3-bell-button" class="r3-bell-button" type="button"
+      aria-haspopup="true" aria-expanded="false" aria-label="Notifications">
+      <span aria-hidden="true">🔔</span>
+      <span id="r3-bell-count" class="r3-bell-count" hidden></span>
+    </button>
+    <div id="r3-bell-panel" class="r3-bell-panel" role="dialog" aria-label="Dernières notifications" hidden>
+      <ol id="r3-bell-list" class="r3-bell-list"></ol>
+      <p id="r3-bell-empty" class="r3-bell-empty" hidden>Aucune notification.</p>
+      <a id="r3-bell-page" class="r3-bell-page" target="_top">Toutes les notifications</a>
+    </div>
+  </div>
+  <a id="r3-preferences" class="r3-bell-button r3-preferences" target="_top"
+    title="Préférences" aria-label="Préférences" hidden><span aria-hidden="true">⚙️</span></a>
+  <a id="r3-open-grist" class="r3-open-grist" target="_top" hidden>
+    <span aria-hidden="true">↗</span><span class="r3-open-grist-label">Ouvrir dans Grist</span>
+  </a>
+  </div>
+  <p id="r3-nav-diagnostic" class="r3-nav-diagnostic" role="status" hidden></p>
+</header>
+<p id="r3-capability-notice" class="r3-capability-notice" role="alert" hidden></p>
+
+<style id="r3-app-shell-style">
+  .r3-visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+  }
+  .r3-skip-link {
+    position: fixed;
+    z-index: 10020;
+    top: 8px;
+    left: 8px;
+    translate: 0 -160%;
+    padding: 8px 12px;
+    border: 2px solid var(--r3-focus);
+    border-radius: var(--r3-radius);
+    background: var(--r3-surface);
+    color: var(--r3-text);
+    font: 600 14px/20px var(--r3-font);
+  }
+  .r3-skip-link:focus { translate: 0; }
+  .r3-app-header {
+    position: fixed;
+    z-index: 10000;
+    inset: 0 0 auto;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    height: 48px;
+    padding: 4px max(12px, env(safe-area-inset-right)) 4px max(12px, env(safe-area-inset-left));
+    border-bottom: 2px solid var(--r3-accent);
+    background: #0f468c;
+    color: #ffffff;
+    font: 14px/20px var(--r3-font);
+  }
+  .r3-app-brand {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    min-width: 0;
+    font-weight: 800;
+  }
+  /* Le petit logo d'origine, bleu et orange ; liseré clair pour se détacher
+     du bandeau, bleu lui aussi. */
+  .r3-app-logo {
+    display: grid; width: 40px; height: 30px; place-items: center;
+    border: 1px solid rgb(255 255 255 / .55); border-radius: 2px;
+    background: linear-gradient(135deg, #164194 0 68%, #ea5b0c 68% 100%);
+    color: #ffffff; font-size: 10px; font-weight: 800; letter-spacing: .05em; line-height: 1;
+  }
+  .r3-app-brand-label { font-size: 15px; letter-spacing: .02em; white-space: nowrap; }
+  .r3-nav { justify-self: start; min-width: 0; }
+  .r3-nav-details { position: relative; }
+  .r3-nav-summary {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: var(--r3-radius);
+    font-weight: 600;
+    white-space: nowrap;
+    list-style: none;
+    cursor: pointer;
+  }
+  .r3-nav-summary::-webkit-details-marker { display: none; }
+  .r3-nav-summary:hover { background: rgb(255 255 255 / .14); }
+  .r3-nav-details[open] .r3-nav-summary { background: rgb(255 255 255 / .14); }
+  .r3-nav-summary:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }
+  .r3-nav-caret { flex: 0 0 auto; font-size: 11px; color: rgb(255 255 255 / .8); }
+  .r3-nav-list { color: var(--r3-text); }
+  .r3-nav-details[open] .r3-nav-caret { rotate: 180deg; }
+  .r3-nav-list {
+    position: absolute;
+    z-index: 10015;
+    top: calc(100% + 6px);
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: max-content;
+    max-width: min(320px, calc(100vw - 24px));
+    padding: 6px;
+    border: 1px solid var(--r3-border);
+    border-radius: var(--r3-radius-lg);
+    background: var(--r3-surface);
+    box-shadow: 0 6px 24px rgb(0 0 0 / .16);
+  }
+  .r3-nav-list .r3-nav-link { justify-content: flex-start; width: 100%; }
+  .r3-app-actions { display: flex; gap: 4px; align-items: center; justify-self: end; }
+  .r3-nav-link,
+  .r3-open-grist {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 40px;
+    padding: 6px 10px;
+    border-radius: var(--r3-radius);
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .r3-nav-link:hover,
+  .r3-open-grist:hover { background: var(--r3-surface-hover); }
+  .r3-nav-link:focus-visible,
+  .r3-open-grist:focus-visible {
+    outline: 3px solid var(--r3-focus);
+    outline-offset: 1px;
+  }
+  .r3-nav-link[aria-current="page"] {
+    background: var(--r3-surface-hover);
+    box-shadow: inset 0 -3px var(--r3-primary);
+    font-weight: 700;
+  }
+  .r3-nav-emoji { flex: 0 0 auto; font-size: 17px; }
+  .r3-nav-label { overflow: hidden; text-overflow: ellipsis; }
+  .r3-open-grist { font-size: 13px; }
+  .r3-bell { position: relative; }
+  .r3-bell-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 6px;
+    border: 0;
+    border-radius: var(--r3-radius);
+    background: transparent;
+    color: inherit;
+    font-size: 17px;
+    cursor: pointer;
+  }
+  .r3-preferences { text-decoration: none; }
+  .r3-preferences[aria-current="page"] { background: rgb(255 255 255 / .14); }
+  .r3-bell-button:hover { background: rgb(255 255 255 / .14); }
+  .r3-bell-button:focus-visible {
+    outline: 3px solid var(--r3-focus);
+    outline-offset: 1px;
+  }
+  .r3-bell-count {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 17px;
+    padding: 1px 4px;
+    border-radius: 999px;
+    background: var(--r3-accent);
+    color: #ffffff;
+    font: 700 11px/15px var(--r3-font);
+    text-align: center;
+  }
+  .r3-bell-panel {
+    position: absolute;
+    z-index: 10015;
+    top: calc(100% + 6px);
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    width: min(360px, calc(100vw - 24px));
+    max-height: min(70vh, 480px);
+    padding: 6px;
+    border: 1px solid var(--r3-border);
+    border-radius: var(--r3-radius-lg);
+    background: var(--r3-surface);
+    /* Logé dans le bandeau bleu à texte blanc : sans couleur propre, titres et
+       boutons en héritaient, blanc sur blanc. */
+    color: var(--r3-text);
+    box-shadow: 0 6px 24px rgb(0 0 0 / .16);
+  }
+  .r3-bell-list {
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .r3-bell-item {
+    display: grid;
+    gap: 2px;
+    padding: 8px;
+    border-radius: var(--r3-radius);
+  }
+  .r3-bell-item + .r3-bell-item { border-top: 1px solid var(--r3-border); }
+  .r3-bell-item[data-statut="Non lue"] { background: var(--r3-surface-soft); }
+  .r3-bell-item-lien {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .r3-bell-item-lien:hover { text-decoration: underline; }
+  .r3-bell-item-resume {
+    overflow: hidden;
+    max-height: 40px;
+    color: var(--r3-text-muted);
+    font-size: 12px;
+    white-space: pre-line;
+  }
+  .r3-bell-item-actions { display: flex; gap: 8px; }
+  .r3-bell-item-actions button {
+    padding: 2px 6px;
+    border: 1px solid var(--r3-border);
+    border-radius: var(--r3-radius-sm);
+    background: var(--r3-surface);
+    color: inherit;
+    font: 12px/16px var(--r3-font);
+    cursor: pointer;
+  }
+  .r3-bell-item-actions button:hover { background: var(--r3-surface-hover); }
+  .r3-bell-empty { margin: 8px; color: var(--r3-text-muted); }
+  .r3-bell-page {
+    padding: 8px;
+    border-top: 1px solid var(--r3-border);
+    color: var(--r3-primary);
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+  }
+  .r3-bell-page:hover { text-decoration: underline; }
+  .r3-nav-diagnostic {
+    position: fixed;
+    z-index: 10010;
+    top: 54px;
+    right: 12px;
+    max-width: min(420px, calc(100vw - 24px));
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--r3-danger);
+    border-radius: var(--r3-radius);
+    background: var(--r3-surface);
+    color: var(--r3-danger);
+    font-size: 12px;
+  }
+  .r3-capability-notice {
+    position: relative;
+    z-index: 2;
+    margin: 12px 12px 0;
+    padding: 10px 12px;
+    border: 1px solid var(--r3-border);
+    border-left: 4px solid var(--r3-accent);
+    border-radius: var(--r3-radius);
+    background: var(--r3-surface);
+    color: var(--r3-text);
+    font: 14px/20px var(--r3-font);
+  }
+
+  body.r3-shell-ready {
+    min-width: 0 !important;
+    padding-top: 48px;
+    background: var(--r3-surface-soft) !important;
+    color: var(--r3-text) !important;
+    font: 14px/20px var(--r3-font);
+  }
+  body.r3-shell-ready > main { min-width: 0; }
+  body.r3-shell-ready .hero {
+    min-height: 56px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 16px;
+    border: 1px solid var(--r3-border);
+    border-bottom: 1px solid var(--r3-border);
+    border-radius: var(--r3-radius-lg);
+    background: var(--r3-surface);
+    color: var(--r3-text);
+    box-shadow: none;
+  }
+  body.r3-shell-ready .hero::after,
+  body.r3-shell-ready .hero-logo { display: none !important; }
+  body.r3-shell-ready .hero-brand { gap: 8px; min-width: 0; }
+  body.r3-shell-ready .r3-page-emoji {
+    display: grid;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border-radius: var(--r3-radius);
+    background: var(--r3-surface-hover);
+    font-size: 18px;
+  }
+  body.r3-shell-ready .prefs-shell .hero {
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 8px;
+  }
+  body.r3-shell-ready .prefs-shell .r3-page-emoji { grid-row: 1 / 4; }
+  body.r3-shell-ready .prefs-shell .hero > :not(.r3-page-emoji) { grid-column: 2; }
+  body.r3-shell-ready .hero-copy h1 { margin: 0; font-size: clamp(22px, 2vw, 24px); line-height: 28px; }
+  body.r3-shell-ready .hero p { display: none; }
+  body.r3-shell-ready .hero .eyebrow { color: var(--r3-text-muted); font-size: 10px; }
+  body.r3-shell-ready .hero-metrics { gap: 4px; }
+  body.r3-shell-ready .hero-metrics article { min-width: 72px; padding: 4px 8px; border: 0; background: transparent; }
+  body.r3-shell-ready .hero-metrics span { color: var(--r3-text-muted); }
+  body.r3-shell-ready .hero-metrics strong { color: var(--r3-text); font-size: 18px; font-variant-numeric: tabular-nums; }
+  body.r3-shell-ready .hero-metrics .metric-warning strong { color: var(--r3-primary); }
+  body.r3-shell-ready .hero-metrics .metric-danger strong { color: var(--r3-danger); }
+  body.r3-shell-ready .panel,
+  body.r3-shell-ready .filters-panel,
+  body.r3-shell-ready .action-item,
+  body.r3-shell-ready .subaction-card,
+  body.r3-shell-ready dialog {
+    border-color: var(--r3-border);
+    border-radius: var(--r3-radius-lg);
+    background-color: var(--r3-surface);
+    color: var(--r3-text);
+    box-shadow: none;
+  }
+  body.r3-shell-ready input,
+  body.r3-shell-ready select,
+  body.r3-shell-ready textarea {
+    border-color: var(--r3-border);
+    background-color: var(--r3-surface);
+    color: var(--r3-text);
+  }
+  body.r3-shell-ready .action-item,
+  body.r3-shell-ready .subaction-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 84px;
+  }
+
+  /* Charte resserrée (maquette validée le 2026-12-19) : angles quasi droits,
+     sans ombre, densité de tableur. Les ronds — avatars, case « terminée »,
+     pastilles de cloche — ne sont pas listés et gardent leur 50 %. */
+  body.r3-shell-ready :is(.hero, .panel, .filters-panel, .action-item, .subaction-card, .subaction-row,
+    .info-group, .description-block, .comment-form, .empty-state, .notice, .button, .icon-button,
+    input:not([type="checkbox"], [type="radio"]), select, textarea, .token-input, .token-input-token,
+    .autocomplete-menu, .autocomplete-option, .value-chip, .pill, .count-badge, .file-row, .dropzone,
+    .photo-editor, dialog, .multi-filter-option, .history-entry, .r3-nav-summary, .r3-nav-list,
+    .subaction-card::before, .subaction-row::before) { border-radius: 2px; }
+  body.r3-shell-ready :is(.hero, .panel, .filters-panel, .action-item, .button, dialog) { box-shadow: none; }
+  body.r3-shell-ready .dashboard-shell { padding: 10px 12px; }
+  body.r3-shell-ready .hero { min-height: 44px; padding: 6px 12px; }
+  body.r3-shell-ready .hero-copy h1 { font-size: 18px; line-height: 24px; }
+  body.r3-shell-ready .filters-panel { gap: 8px; margin-top: 8px; padding: 8px 10px; }
+  body.r3-shell-ready :is(.filter-field input, .filter-field select, .multi-filter summary) { height: 32px; min-height: 32px; }
+  body.r3-shell-ready .icon-button { width: 32px; height: 32px; }
+  body.r3-shell-ready :is(.workspace, .detail-column) { gap: 10px; }
+  body.r3-shell-ready .workspace { margin-top: 10px; }
+  body.r3-shell-ready .panel-heading { margin-bottom: 10px; }
+  body.r3-shell-ready .panel-heading h2 { font-size: 15px; letter-spacing: 0; }
+  body.r3-shell-ready .section-number { font-size: 9px; letter-spacing: .08em; }
+  body.r3-shell-ready :is(.subactions-panel, .comments-panel, .history-panel, .portfolio-panel) { padding: 12px 14px; }
+  body.r3-shell-ready .action-list { gap: 4px; }
+  body.r3-shell-ready .action-item { gap: 5px; padding: 8px 10px 8px 12px; }
+  body.r3-shell-ready .action-groups { gap: 8px; padding: 12px 14px; }
+  body.r3-shell-ready .info-group { padding: 10px 12px; }
+  body.r3-shell-ready .description-block { margin: 0 14px 14px; padding: 10px 14px; border-left-width: 3px; }
+  body.r3-shell-ready .subaction-row { gap: 10px; padding: 6px 10px 6px 12px; }
+  body.r3-shell-ready .button { min-height: 32px; padding: 5px 11px; font-weight: 600; }
+  body.r3-shell-ready .count-badge { padding: 2px 7px; }
+  body.r3-shell-ready .pill { min-height: 20px; padding: 2px 7px; }
+
+  /* Barre unique (maquette) : le titre de page est déjà dans le bandeau.
+     Recherche, filtres et compteurs tiennent sur une bande blanche pleine
+     largeur ; la liste devient une colonne de lignes plates. */
+  /* align-content: start — le widget garde min-height: 100vh ; sans lui, une
+     page au contenu court répartissait le vide sur les rangées, et la bande des
+     filtres s'étirait au-dessus de ses champs. */
+  body.r3-shell-ready .dashboard-shell { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; padding: 0 0 12px; }
+  /* Les boîtes modales sont exclues : leur centrage tient à margin: auto. */
+  body.r3-shell-ready .dashboard-shell > :not(dialog) { grid-column: 1 / -1; margin-inline: 12px; }
+  body.r3-shell-ready .dashboard-shell > .filters-panel { grid-column: 1; grid-row: 1; }
+  body.r3-shell-ready .dashboard-shell > .hero { grid-column: 2; grid-row: 1; }
+  body.r3-shell-ready .dashboard-shell > :is(.hero, .filters-panel) {
+    margin: 0; border: 0; border-bottom: 1px solid var(--r3-border); border-radius: 0; background: var(--r3-surface);
+  }
+  body.r3-shell-ready .hero { display: flex; align-items: flex-end; min-height: 0; padding: 10px 16px 10px 0; }
+  body.r3-shell-ready .hero-brand { display: none; }
+  body.r3-shell-ready .hero-metrics { display: flex; gap: 0; border: 1px solid var(--r3-border); }
+  body.r3-shell-ready .hero-metrics article { min-width: 0; padding: 3px 12px; border-left: 1px solid var(--r3-border); }
+  body.r3-shell-ready .hero-metrics article:first-child { border-left: 0; }
+  body.r3-shell-ready .hero-metrics span { font-size: 10px; white-space: nowrap; }
+  body.r3-shell-ready .hero-metrics strong { margin: 0; font-size: 16px; line-height: 20px; }
+  body.r3-shell-ready .filters-panel { display: flex; flex-wrap: wrap; align-items: flex-end; padding: 10px 16px; }
+  body.r3-shell-ready .filters-panel > .search-box { flex: 3 1 260px; min-width: 0; }
+  body.r3-shell-ready .filters-panel > :is(.filter-field, .plus-de-filtres) { flex: 1 1 120px; min-width: 0; }
+  body.r3-shell-ready .filters-panel > .icon-button { flex: 0 0 auto; }
+  body.r3-shell-ready .workspace { margin-top: 12px; }
+  @media (min-width: 781px) {
+    body.r3-shell-ready .workspace:not([data-mode="fiche"]) { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); }
+  }
+  body.r3-shell-ready .portfolio-panel { padding: 0; }
+  body.r3-shell-ready .portfolio-panel .panel-heading { margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--r3-border); }
+  body.r3-shell-ready .portfolio-panel .section-number { display: none; }
+  body.r3-shell-ready .portfolio-panel .panel-heading h2 { font-size: 13px; }
+  body.r3-shell-ready .action-list { gap: 0; }
+  body.r3-shell-ready .action-item { padding: 9px 14px; border: 0; border-bottom: 1px solid var(--r3-border-subtle); }
+  body.r3-shell-ready :is(.action-item, .action-header)::before { display: none; }
+  body.r3-shell-ready .action-item.selected { background: var(--r3-surface-selected); box-shadow: inset 3px 0 0 var(--r3-primary); }
+  @media (max-width: 720px) {
+    body.r3-shell-ready .dashboard-shell > .hero { grid-column: 1 / -1; grid-row: auto; padding-left: 16px; }
+  }
+  body.r3-shell-ready .edit-grid { gap: 10px 14px; padding: 14px 16px; }
+  body.r3-shell-ready :is(.edit-field input:not([type="checkbox"], [type="radio"], [type="file"]), .edit-field select:not([multiple]), .edit-field textarea) { min-height: 32px; padding: 5px 8px; }
+  body.r3-shell-ready .comment-form { margin-bottom: 12px; padding: 10px; }
+  /* En-tête de fiche commun aux quatre domaines : titre à 20 px, fond uni. */
+  body.r3-shell-ready .action-header { gap: 12px; padding: 14px 16px 12px 20px; background: var(--r3-surface); }
+  body.r3-shell-ready .action-header::before { width: 4px; }
+  body.r3-shell-ready .action-header h2 { margin: 2px 0 6px; font-size: 20px; line-height: 1.25; letter-spacing: 0; }
+  body.r3-shell-ready .action-kicker { font-size: 10px; letter-spacing: .08em; }
+
+  /* Édition sur place, commune aux quatre domaines : le formulaire prend la
+     place de la fiche en lecture dans la colonne de détail, sa barre
+     Annuler / Enregistrer reste collée sous le bandeau pendant le défilement,
+     et la liste devient inerte (attribut inert) jusqu'à la sortie. */
+  .r3-edit-bar {
+    position: sticky;
+    z-index: 5;
+    top: 48px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 2px solid var(--r3-primary);
+    background: var(--r3-surface);
+  }
+  .r3-edit-bar-title { display: grid; min-width: 0; }
+  .r3-edit-bar-title strong { font-size: 15px; }
+  .r3-edit-bar-title small { color: var(--r3-text-muted); font-size: 12px; }
+  .r3-edit-bar-actions { display: flex; gap: 6px; }
+  [inert] { opacity: .55; }
+  /* Copier le lien de la fiche : icône de maillon, coche une fois copié. */
+  .lien-fiche { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; }
+  .lien-fiche::before {
+    content: ""; width: 16px; height: 16px; background: currentColor;
+    -webkit-mask: var(--r3-icone-lien) center / contain no-repeat; mask: var(--r3-icone-lien) center / contain no-repeat;
+  }
+  .lien-fiche.is-copied::before { --r3-icone-lien: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E"); }
+  :root { --r3-icone-lien: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1'/%3E%3C/svg%3E"); }
+
+  /* Pages fiches : le même habillage sert les quatre domaines. La liste est
+     masquée, sa colonne ne doit pas rester réservée — l'attribut passe devant
+     les `.workspace` des gabarits, qui n'ajoutent aucune spécificité. */
+  .workspace[data-mode="fiche"] { grid-template-columns: 1fr; }
+  .fiche-retour { margin: 12px 0 0; }
+
+  .history-panel { padding: 19px; }
+  /* Une fiche bavarde dépasse la centaine de lignes : le panneau défile chez
+     lui plutôt que d'allonger la page de plusieurs milliers de pixels. */
+  .history-list { display: grid; gap: 7px; max-height: 460px; overflow-y: auto; }
+  .history-entry {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 4px 14px;
+    padding: 11px 13px;
+    border: 1px solid var(--r3-border);
+    border-radius: 9px;
+    background: var(--r3-surface);
+  }
+  .history-entry time,
+  .history-meta { color: var(--r3-text-muted); font-size: 11px; }
+  .history-field { font-weight: 600; }
+  .history-change { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; font-size: 12px; }
+  .history-before { color: var(--r3-text-muted); text-decoration: line-through; }
+  .history-arrow { color: var(--r3-primary); }
+  .history-scope { margin-left: 7px; }
+  @media (max-width: 700px) { .history-entry { grid-template-columns: 1fr; } }
+
+  @media (max-width: 720px) {
+    .r3-app-header {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 4px;
+      height: 48px;
+      padding-block: 4px;
+    }
+    body.r3-shell-ready { padding-top: 48px; }
+    .r3-app-brand-label,
+    .r3-nav-current,
+    .r3-open-grist-label { display: none; }
+    .r3-nav-link,
+    .r3-open-grist { min-width: 40px; min-height: 40px; padding: 6px; }
+    body.r3-shell-ready .hero { grid-template-columns: minmax(0, 1fr); padding: 8px 12px; }
+  }
+  @media (max-width: 420px) {
+    .r3-app-header { padding-inline: 6px; }
+    .r3-nav-link,
+    .r3-open-grist { min-width: 34px; padding-inline: 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .r3-skip-link { scroll-behavior: auto; }
+  }
+</style>
+
+<main class="outils-shell" data-r3-page="tools">
+  <header class="hero">
+    <span class="r3-page-emoji" aria-hidden="true">🧰</span>
+    <span class="eyebrow">OUTILS</span>
+    <h1>Outils</h1>
+    <p>Des documents produits à partir des données de Grist. Chaque document
+      s'ouvre dans un nouvel onglet, prêt à imprimer ou à enregistrer en PDF.</p>
+  </header>
+
+  <p id="notice" class="notice" role="status"></p>
+
+  <section class="panel outil" aria-labelledby="l3-titre">
+    <div class="panel-heading">
+      <h2 id="l3-titre">R3-REF-L3-ext — Documentation relative à la sécurité pour les aérodromes français</h2>
+      <small id="l3-edition" class="panel-hint"></small>
+    </div>
+    <p class="outil-description">La liste des documents externes en vigueur du MCT, précédée du
+      tableau des révisions. Tout le contenu vient des documents du MCT : pour corriger une ligne,
+      modifiez le document dans la page MCT.</p>
+    <div class="outil-actions">
+      <button id="l3-generer" class="button button-primary" type="button" disabled>Générer l’édition en vigueur</button>
+      <span id="l3-resume" class="outil-resume"></span>
+    </div>
+
+    <form id="l3-nouvelle" class="nouvelle-edition" hidden>
+      <h3>Nouvelle édition</h3>
+      <div class="champs">
+        <label>Édition <input name="edition" type="number" min="1" step="1" required></label>
+        <label>Version <input name="version" type="number" min="0" step="1" required></label>
+        <label>Date <input name="date" type="date" required></label>
+      </div>
+      <label class="modification">Modifications de cette édition
+        <textarea name="modification" rows="8"></textarea>
+      </label>
+      <small class="panel-hint">Brouillon calculé depuis l’édition en vigueur : documents ajoutés ou
+        abrogés (historique du MCT) et documents republiés depuis. À relire et compléter. Une ligne
+        qui commence par « • » devient une puce.</small>
+      <div class="outil-actions">
+        <button id="l3-apercu" class="button button-secondary" type="button">Aperçu de la nouvelle édition</button>
+        <button id="l3-valider" class="button button-primary" type="submit">Valider l’édition</button>
+      </div>
+      <small class="panel-hint">Valider enregistre la révision au tableau et met à jour l’édition et la
+        date de R3-REF-L3-ext dans le MCT. Réservé aux agents DSAC/ANA.</small>
+    </form>
+  </section>
+</main>
+
+<style>
+  /* --red-soft : repris en sombre par shared/design-tokens.html. */
+  :root { --red-soft: #fde7e5; font-family: Marianne, "Segoe UI", system-ui, -apple-system, sans-serif; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-width: 340px; background: var(--r3-surface-soft); color: var(--r3-text); }
+  button, input, select, textarea { font: inherit; }
+
+  .outils-shell { width: min(960px, 100%); min-height: 100vh; margin: 0 auto; padding: 22px 18px 40px; display: grid; gap: 16px; align-content: start; }
+
+  .hero { padding: 20px 22px; border-radius: 12px; background: var(--r3-primary); color: #ffffff; }
+  .hero .eyebrow { font-size: 9px; font-weight: 800; letter-spacing: .08em; opacity: .85; }
+  .hero h1 { margin: 6px 0 8px; font-size: 21px; }
+  .hero p { margin: 0; max-width: 64ch; font-size: 12px; line-height: 1.5; opacity: .92; }
+
+  .notice { margin: 0; color: var(--r3-text-muted); font-size: 11px; }
+  .notice:empty { display: none; }
+  .notice[data-error="true"] { padding: 9px 12px; border-radius: 8px; background: var(--red-soft); color: var(--r3-danger); }
+
+  .panel { padding: 18px; border: 1px solid var(--r3-border); border-radius: 12px; background: var(--r3-surface); }
+  .panel-heading { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+  .panel-heading h2 { margin: 0; font-size: 14px; }
+  .panel-hint { color: var(--r3-text-muted); font-size: 10px; line-height: 1.5; }
+
+  .outil-description { margin: 0 0 14px; max-width: 75ch; color: var(--r3-text-muted); font-size: 12px; line-height: 1.5; }
+  .outil-actions { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+  .outil-resume { color: var(--r3-text-muted); font-size: 11px; }
+
+  .nouvelle-edition { display: grid; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--r3-border-subtle); }
+  .nouvelle-edition h3 { margin: 0; font-size: 13px; }
+  .champs { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+  .nouvelle-edition label { display: grid; gap: 4px; color: var(--r3-text-label); font-size: 11px; font-weight: 650; }
+  .champs input { width: 9em; }
+  .champs input[type="date"] { width: 12em; }
+  .nouvelle-edition input, .nouvelle-edition textarea { padding: 7px 9px; border: 1px solid var(--r3-border-strong); border-radius: 6px; background: var(--r3-surface); color: var(--r3-text); font-weight: 400; }
+  .nouvelle-edition textarea { width: 100%; resize: vertical; font-size: 12px; line-height: 1.5; }
+
+  .button { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; padding: 8px 13px; border: 1px solid transparent; border-radius: 7px; font-weight: 750; cursor: pointer; }
+  .button:disabled { cursor: not-allowed; opacity: .6; }
+  .button-primary { background: var(--r3-primary); color: var(--r3-primary-text); }
+  .button-secondary { border-color: var(--r3-primary); background: var(--r3-surface); color: var(--r3-primary); }
+  .button-secondary:hover:not(:disabled) { background: var(--r3-surface-hover); }
+</style>
+
+<script>
+(function (root, factory) {
+  "use strict";
+  const api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.R3GristViews = api;
+})(typeof globalThis === "object" ? globalThis : this, function () {
+  "use strict";
+
+  const PAGE_MANIFEST = Object.freeze([
+    { key: "activity", viewName: "🔔 Activité", label: "Activité", emoji: "🔔", group: "principal", order: 10, capability: "activity" },
+    { key: "publications", viewName: "🗞️ Publications", label: "Publications", emoji: "🗞️", group: "principal", order: 20, capability: "publications" },
+    { key: "actions", viewName: "🎯 R3-GEN-L3 • Pilotage des actions", label: "Actions", emoji: "🎯", group: "principal", order: 30, capability: "identified" },
+    { key: "directory", viewName: "🤝 R3-GEN-L2 • Annuaire R3", label: "Annuaire", emoji: "🤝", group: "principal", order: 40, capability: "identified" },
+    { key: "mct", viewName: "📚 R3-GEN-L1 • Documents du MCT", label: "Documents du MCT", emoji: "📚", group: "principal", order: 50, capability: "identified" },
+    { key: "suggestions", viewName: "📬 • Consulter les suggestions", label: "Suggestions", emoji: "📬", group: "principal", order: 60, capability: "identified" },
+    { key: "tools", viewName: "🧰 Outils", label: "Outils", emoji: "🧰", group: "principal", order: 70, capability: "identified" },
+    { key: "preferences", viewName: "🔔 Gérer mes notifications", label: "Préférences", emoji: "⚙️", group: "utility", order: 10, capability: "identified" }
+  ]);
+
+  const GROUP_ORDER = Object.freeze({ principal: 10, suggestions: 20, utility: 30, administration: 40 });
+  const THEME_PARAMETERS = Object.freeze(["themeAppearance", "themeSyncWithOs"]);
+
+  function rowsFromTable(table) {
+    const columns = Object.keys(table || {});
+    return (table?.id || []).map((id, index) => Object.fromEntries(
+      columns.map(column => [column, table[column]?.[index]])
+    ));
+  }
+
+  function documentBaseFromApi(apiBaseUrl, orgSlug = "dsac-r3") {
+    let apiUrl;
+    try {
+      apiUrl = new URL(apiBaseUrl);
+    } catch (_) {
+      throw new Error("URL d’API du document Grist introuvable");
+    }
+    const apiMatch = apiUrl.pathname.match(/^(.*)\/api\/docs\/([^/]+)\/?$/);
+    if (!apiMatch) throw new Error("l’URL d’API Grist n’utilise pas /api/docs/…");
+    const prefix = apiMatch[1] || `/o/${encodeURIComponent(orgSlug)}`;
+    return `${apiUrl.origin}${prefix}/doc/${apiMatch[2]}`;
+  }
+
+  function viewRefByName(pageName, viewsTable) {
+    const viewRefs = rowsFromTable(viewsTable)
+      .filter(row => row.name === pageName)
+      .map(row => Number(row.id));
+    if (viewRefs.length !== 1) {
+      throw new Error(`page ${pageName} absente ou ambiguë dans les métadonnées`);
+    }
+    return viewRefs[0];
+  }
+
+  function resolvePermalinkTarget(pageName, tableId, documentBase, viewsTable, sectionsTable, tablesTable) {
+    const viewRef = viewRefByName(pageName, viewsTable);
+    const tableRefs = rowsFromTable(tablesTable)
+      .filter(row => row.tableId === tableId)
+      .map(row => Number(row.id));
+    if (tableRefs.length !== 1) {
+      throw new Error(`table ${tableId} absente ou ambiguë dans les métadonnées`);
+    }
+    const sectionRefs = rowsFromTable(sectionsTable)
+      .filter(row => Number(row.parentId) === viewRef
+        && Number(row.tableRef) === tableRefs[0]
+        && row.parentKey === "custom")
+      .map(row => Number(row.id));
+    if (sectionRefs.length !== 1) {
+      throw new Error(`section ${tableId} absente ou ambiguë sur la page ${viewRef}`);
+    }
+    return { documentBase, viewRef, sectionRef: sectionRefs[0] };
+  }
+
+  function allowedThemeParameters(sourceUrl) {
+    if (!sourceUrl) return {};
+    let source;
+    try {
+      source = new URL(sourceUrl);
+    } catch (_) {
+      return {};
+    }
+    return Object.fromEntries(THEME_PARAMETERS
+      .filter(name => source.searchParams.has(name))
+      .map(name => [name, source.searchParams.get(name)]));
+  }
+
+  function pageUrl(documentBase, viewRef, sourceUrl) {
+    const numericViewRef = Number(viewRef);
+    if (!Number.isInteger(numericViewRef) || numericViewRef <= 0) {
+      throw new Error(`identifiant de page invalide : ${viewRef}`);
+    }
+    const url = new URL(`${documentBase}/p/${numericViewRef}`);
+    url.searchParams.set("style", "singlePage");
+    for (const [name, value] of Object.entries(allowedThemeParameters(sourceUrl))) {
+      url.searchParams.set(name, value);
+    }
+    return url.toString();
+  }
+
+  function recordPermalink(target, rowId, sourceUrl) {
+    const numericRowId = Number(rowId);
+    if (!Number.isInteger(numericRowId) || numericRowId <= 0) {
+      throw new Error(`identifiant de fiche invalide : ${rowId}`);
+    }
+    return `${pageUrl(target.documentBase, target.viewRef, sourceUrl)}`
+      + `#a1.s${target.sectionRef}.r${numericRowId}`;
+  }
+
+  function resolveManifest(manifest, viewsTable) {
+    const views = rowsFromTable(viewsTable);
+    return manifest.map(page => {
+      const matches = views.filter(view => view.name === page.viewName);
+      if (matches.length === 1) return { ...page, status: "resolved", viewRef: Number(matches[0].id) };
+      return { ...page, status: matches.length ? "ambiguous" : "missing", viewRef: null };
+    });
+  }
+
+  function capabilitiesFromAgent(agent, options = {}) {
+    const identified = Boolean(agent && Number(agent.id));
+    const active = identified && agent.Actif !== false && agent.Actif !== 0;
+    return {
+      identified,
+      active,
+      gestionActions: active && Boolean(agent?.Gestion_actions),
+      gestionAnnuaire: active && Boolean(agent?.Gestion_annuaire),
+      annuaireTousServices: active && Boolean(agent?.Annuaire_tous_services),
+      gestionMct: active && Boolean(agent?.Gestion_MCT),
+      gestionSuggestions: active && Boolean(agent?.Gestion_suggestions),
+      activity: active && Boolean(options.activity),
+      publications: active && Boolean(options.publications),
+      realOwner: Boolean(options.realOwner)
+    };
+  }
+
+  function hasPageCapability(page, capabilities) {
+    if (page.capability === "identified") return capabilities.identified;
+    if (page.capability === "active") return capabilities.active;
+    if (page.capability === "activity") return capabilities.activity;
+    if (page.capability === "suggestions") return capabilities.gestionSuggestions;
+    if (page.capability === "publications") return capabilities.publications;
+    if (page.capability === "owner") return capabilities.realOwner;
+    return false;
+  }
+
+  function menuForCapabilities(resolvedManifest, capabilities) {
+    return resolvedManifest
+      .filter(page => hasPageCapability(page, capabilities))
+      .sort((left, right) => (GROUP_ORDER[left.group] || 999) - (GROUP_ORDER[right.group] || 999)
+        || left.order - right.order
+        || left.label.localeCompare(right.label, "fr"));
+  }
+
+  // Modèle de la cloche : compte les non lues et retient les dernières
+  // activités non archivées. Le tri et la coupe vivent ici pour être testés.
+  function clocheModele(rows, limite = 10) {
+    const actives = (rows || []).filter(row => row.Statut !== "Archivée");
+    return {
+      nonLues: actives.filter(row => row.Statut === "Non lue").length,
+      dernieres: [...actives]
+        .sort((left, right) => Number(right.Date_evenement) - Number(left.Date_evenement))
+        .slice(0, limite)
+    };
+  }
+
+  // Une fiche ouverte par permalien peut sortir des filtres par défaut de la
+  // page (action terminée, agent inactif, document hors vigueur). On l'ajoute
+  // alors en tête de la liste filtrée plutôt que de la perdre : sans cela le
+  // rendu retombe sur la première fiche visible, en silence.
+  function avecEpingle(liste, epingleId, toutes) {
+    const id = Number(epingleId);
+    if (!Number.isInteger(id) || id <= 0) return liste;
+    if (liste.some(item => item.id === id)) return liste;
+    const epingle = (toutes || []).find(item => item.id === id);
+    return epingle ? [epingle, ...liste] : liste;
+  }
+
+  // Les pages fiches des quatre domaines partagent le même squelette et les
+  // mêmes identifiants dans les gabarits : la mise en mode vit donc ici plutôt
+  // qu'en quatre copies.
+  function appliquerModeFiche(actif, textes = {}) {
+    const trouve = id => document.getElementById(id);
+    // Le panneau d'historique reste fermé jusqu'au rendu : la page liste ne
+    // l'ouvre jamais, la fiche l'ouvre par `renderHistorique`. On le dit ici
+    // plutôt que de s'en remettre au seul attribut `hidden` du gabarit.
+    const panneau = trouve("history-panel");
+    if (panneau) panneau.hidden = true;
+    if (!actif) return;
+    const workspace = trouve("workspace");
+    if (workspace) workspace.setAttribute("data-mode", "fiche");
+    for (const id of ["filters-panel", "portfolio-panel"]) {
+      const masque = trouve(id);
+      if (masque) masque.hidden = true;
+    }
+    if (textes.titre && trouve("page-title")) trouve("page-title").textContent = textes.titre;
+    if (textes.sousTitre && trouve("page-subtitle")) trouve("page-subtitle").textContent = textes.sousTitre;
+  }
+
+  function poserLienRetour(libelle, url) {
+    const bloc = document.getElementById("fiche-retour");
+    if (!bloc) return;
+    const lien = document.createElement("a");
+    lien.className = "button button-secondary";
+    lien.textContent = libelle;
+    lien.href = url;
+    lien.target = "_top";
+    bloc.replaceChildren(lien);
+    bloc.hidden = false;
+  }
+
+  // Une fiche rassemble ses propres lignes d'historique et celles de ce qui lui
+  // est rattaché (les sous-actions d'une action), du plus récent au plus ancien.
+  function historiquePour(historique, colonneRef, idsConcernes) {
+    const concernes = new Set((idsConcernes || []).map(Number));
+    return (historique || [])
+      .filter(ligne => concernes.has(Number(ligne[colonneRef])))
+      .sort((gauche, droite) => Number(droite.Date || 0) - Number(gauche.Date || 0)
+        || Number(droite.id) - Number(gauche.id));
+  }
+
+  function renderHistorique(lignes, options = {}) {
+    const trouve = id => document.getElementById(id);
+    const liste = trouve("history-list");
+    if (!liste) return;
+    const noeud = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined && text !== null) element.textContent = String(text);
+      return element;
+    };
+    const panneau = trouve("history-panel");
+    if (panneau) panneau.hidden = false;
+    const compteur = trouve("history-count");
+    if (compteur) compteur.textContent = lignes.length.toLocaleString("fr-FR");
+    liste.replaceChildren();
+    if (!lignes.length) {
+      liste.appendChild(noeud("div", "empty-state", options.vide || "Aucune modification enregistrée."));
+      return;
+    }
+    for (const ligne of lignes) {
+      const entree = noeud("article", "history-entry");
+      const quand = noeud("div");
+      quand.appendChild(noeud("time", "", options.date?.(ligne) || "Date non renseignée"));
+      quand.appendChild(noeud("div", "history-meta", options.auteur?.(ligne) || "Auteur non renseigné"));
+      entree.appendChild(quand);
+
+      const quoi = noeud("div");
+      const titre = noeud("div", "history-field",
+        `${ligne.Operation || "Modification"} · ${ligne.Champ || "Champ non précisé"}`);
+      const portee = options.portee?.(ligne);
+      if (portee) titre.appendChild(noeud("span", "value-chip history-scope", portee));
+      quoi.appendChild(titre);
+      const changement = noeud("div", "history-change");
+      changement.appendChild(noeud("span", "history-before", String(ligne.Avant ?? "") || "— vide —"));
+      changement.appendChild(noeud("span", "history-arrow", "→"));
+      changement.appendChild(noeud("span", "history-after", String(ligne.Apres ?? "") || "— vide —"));
+      quoi.appendChild(changement);
+      entree.appendChild(quoi);
+      liste.appendChild(entree);
+    }
+  }
+
+  function currentViewRef(sourceUrl) {
+    if (!sourceUrl) return null;
+    try {
+      const match = new URL(sourceUrl).pathname.match(/\/p\/(\d+)(?:\/|$)/);
+      return match ? Number(match[1]) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  return {
+    PAGE_MANIFEST,
+    rowsFromTable,
+    documentBaseFromApi,
+    viewRefByName,
+    resolvePermalinkTarget,
+    pageUrl,
+    recordPermalink,
+    resolveManifest,
+    capabilitiesFromAgent,
+    hasPageCapability,
+    menuForCapabilities,
+    clocheModele,
+    avecEpingle,
+    appliquerModeFiche,
+    poserLienRetour,
+    historiquePour,
+    renderHistorique,
+    currentViewRef,
+    allowedThemeParameters
+  };
+});
+
+(() => {
+  "use strict";
+
+  const views = globalThis.R3GristViews;
+  const elements = {
+    header: document.getElementById("r3-app-nav"),
+    list: document.getElementById("r3-nav-list"),
+    navDetails: document.getElementById("r3-nav-details"),
+    navCurrent: document.getElementById("r3-nav-current"),
+    navCurrentEmoji: document.getElementById("r3-nav-current-emoji"),
+    diagnostic: document.getElementById("r3-nav-diagnostic"),
+    openGrist: document.getElementById("r3-open-grist"),
+    capabilityNotice: document.getElementById("r3-capability-notice"),
+    bell: document.getElementById("r3-bell"),
+    bellButton: document.getElementById("r3-bell-button"),
+    bellCount: document.getElementById("r3-bell-count"),
+    bellPanel: document.getElementById("r3-bell-panel"),
+    bellList: document.getElementById("r3-bell-list"),
+    bellEmpty: document.getElementById("r3-bell-empty"),
+    bellPage: document.getElementById("r3-bell-page"),
+    preferences: document.getElementById("r3-preferences")
+  };
+  const state = {
+    documentBase: null,
+    currentViewRef: null,
+    capabilities: null,
+    resolvedManifest: [],
+    navigationMs: null,
+    agentId: null,
+    bellRows: []
+  };
+
+  function make(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function readStorage(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeStorage(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (_) {
+      // Le stockage est optionnel : certains navigateurs cloisonnent les widgets.
+    }
+  }
+
+  function identityStorageKey(apiBaseUrl) {
+    try {
+      const url = new URL(apiBaseUrl);
+      return `r3-action-dashboard.identity:${url.origin}${url.pathname}`;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function selectedAgent(agents, contextRows, apiBaseUrl) {
+    const agentIds = [...new Set(contextRows.map(row => Number(row.Agent)).filter(Number.isInteger))];
+    if (agentIds.length === 1) return agents.find(agent => Number(agent.id) === agentIds[0]) || null;
+    if (agentIds.length > 1) {
+      const stored = Number(readStorage(identityStorageKey(apiBaseUrl))) || null;
+      if (agentIds.includes(stored)) return agents.find(agent => Number(agent.id) === stored) || null;
+    }
+    return null;
+  }
+
+  function ownerCapabilities() {
+    return {
+      identified: true,
+      active: true,
+      gestionActions: true,
+      gestionAnnuaire: true,
+      annuaireTousServices: true,
+      gestionMct: true,
+      gestionSuggestions: true,
+      activity: true,
+      publications: false,
+      realOwner: true
+    };
+  }
+
+  function rememberNavigationStart() {
+    if (!state.documentBase) return;
+    writeStorage(`r3-app-shell.navigation-start:${state.documentBase}`, String(Date.now()));
+  }
+
+  function measureNavigation() {
+    if (!state.documentBase) return;
+    const key = `r3-app-shell.navigation-start:${state.documentBase}`;
+    const started = Number(readStorage(key));
+    if (!Number.isFinite(started) || started <= 0) return;
+    state.navigationMs = Math.max(0, Date.now() - started);
+    writeStorage(key, "");
+    document.documentElement.dataset.r3NavigationMs = String(state.navigationMs);
+  }
+
+  function createNavLink(page) {
+    const link = make("a", "r3-nav-link");
+    const emoji = make("span", "r3-nav-emoji", page.emoji);
+    emoji.setAttribute("aria-hidden", "true");
+    link.appendChild(emoji);
+    link.appendChild(make("span", "r3-nav-label", page.label));
+    link.href = views.pageUrl(state.documentBase, page.viewRef, document.referrer);
+    link.target = "_top";
+    link.title = page.label;
+    link.setAttribute("aria-label", page.label);
+    if (page.viewRef === state.currentViewRef) link.setAttribute("aria-current", "page");
+    link.addEventListener("click", () => {
+      if (elements.navDetails) elements.navDetails.open = false;
+      rememberNavigationStart();
+    });
+    return link;
+  }
+
+  function renderNavigation() {
+    // Toutes les pages accessibles tiennent dans un menu déroulant : plus de
+    // plafond de liens, l'en-tête reste compact quel que soit leur nombre.
+    const pages = views.menuForCapabilities(state.resolvedManifest, state.capabilities)
+      .filter(page => page.status === "resolved");
+    // Les préférences sortent du menu : icône permanente à côté de la cloche.
+    const preferences = pages.find(page => page.key === "preferences");
+    elements.list.replaceChildren(...pages.filter(page => page !== preferences).map(createNavLink));
+    if (elements.preferences) {
+      elements.preferences.hidden = !preferences;
+      if (preferences) {
+        elements.preferences.href = views.pageUrl(state.documentBase, preferences.viewRef, document.referrer);
+        if (preferences.viewRef === state.currentViewRef) elements.preferences.setAttribute("aria-current", "page");
+        elements.preferences.addEventListener("click", rememberNavigationStart);
+      }
+    }
+    const current = pages.find(page => page.viewRef === state.currentViewRef);
+    if (elements.navCurrent) elements.navCurrent.textContent = current ? current.label : "Navigation";
+    if (elements.navCurrentEmoji) elements.navCurrentEmoji.textContent = current ? current.emoji : "🧭";
+    const unresolved = views.menuForCapabilities(state.resolvedManifest, state.capabilities)
+      .filter(page => page.status !== "resolved");
+    elements.diagnostic.hidden = unresolved.length === 0;
+    elements.diagnostic.textContent = unresolved.length
+      ? `${unresolved.length} page(s) du manifeste sont absentes ou ambiguës.`
+      : "";
+  }
+
+  function resolveCurrentViewRef() {
+    const pageKey = document.querySelector("[data-r3-page]")?.getAttribute("data-r3-page");
+    const markedPage = state.resolvedManifest.find(page => page.key === pageKey && page.status === "resolved");
+    return markedPage?.viewRef ?? views.currentViewRef(document.referrer);
+  }
+
+  function applyCapabilities() {
+    for (const node of document.querySelectorAll("[data-r3-capability]")) {
+      const capability = node.getAttribute("data-r3-capability");
+      const allowed = Boolean(state.capabilities?.[capability]);
+      node.hidden = !allowed;
+      node.setAttribute("aria-disabled", allowed ? "false" : "true");
+    }
+    const currentPage = state.resolvedManifest.find(page => page.viewRef === state.currentViewRef);
+    const allowed = !currentPage || views.hasPageCapability(currentPage, state.capabilities);
+    elements.capabilityNotice.hidden = allowed;
+    elements.capabilityNotice.textContent = allowed ? "" :
+      "Cette page est accessible directement, mais votre profil ne permet pas d’y accomplir les actions proposées.";
+  }
+
+  // --- cloche Activité ------------------------------------------------------
+
+  function activityPageUrl() {
+    const page = state.resolvedManifest.find(candidate =>
+      candidate.key === "activity" && candidate.status === "resolved");
+    return page ? views.pageUrl(state.documentBase, page.viewRef, document.referrer) : null;
+  }
+
+  async function setBellStatus(row, statut) {
+    await grist.docApi.applyUserActions([["UpdateRecord", "Activite", row.id, { Statut: statut }]]);
+    row.Statut = statut;
+    renderBell();
+  }
+
+  function bellItem(row) {
+    const item = make("li", "r3-bell-item");
+    item.setAttribute("data-statut", row.Statut || "");
+    const link = make("a", "r3-bell-item-lien", row.Titre || row.Regle || "Notification");
+    link.href = row.Permalien || "#";
+    link.target = "_top";
+    // La lecture est enregistrée avant de quitter l'iframe : naviguer tout de
+    // suite annulerait la requête.
+    link.addEventListener("click", event => {
+      event.preventDefault();
+      const marquage = row.Statut === "Non lue" ? setBellStatus(row, "Lue") : Promise.resolve();
+      marquage.catch(() => {}).then(() => { window.top.location.href = link.href; });
+    });
+    item.appendChild(link);
+    if (row.Resume) item.appendChild(make("p", "r3-bell-item-resume", row.Resume));
+    const actions = make("div", "r3-bell-item-actions");
+    if (row.Statut === "Non lue") {
+      const read = make("button", "", "Marquer comme lue");
+      read.type = "button";
+      read.addEventListener("click", () => setBellStatus(row, "Lue").catch(() => {}));
+      actions.appendChild(read);
+    }
+    const archive = make("button", "", "Archiver");
+    archive.type = "button";
+    archive.addEventListener("click", () => setBellStatus(row, "Archivée").catch(() => {}));
+    actions.appendChild(archive);
+    item.appendChild(actions);
+    return item;
+  }
+
+  function renderBell() {
+    const model = views.clocheModele(state.bellRows, 10);
+    elements.bellCount.hidden = model.nonLues === 0;
+    elements.bellCount.textContent = model.nonLues > 99 ? "99+" : String(model.nonLues);
+    elements.bellButton.setAttribute("aria-label",
+      model.nonLues ? `Notifications, ${model.nonLues} non lue(s)` : "Notifications");
+    elements.bellList.replaceChildren(...model.dernieres.map(bellItem));
+    elements.bellEmpty.hidden = model.dernieres.length > 0;
+  }
+
+  async function loadBell() {
+    if (!elements.bell || !state.capabilities?.activity) return;
+    const table = await grist.docApi.fetchTable("Activite");
+    // Un propriétaire voit toutes les lignes de la table ; tant qu'il n'a pas
+    // choisi son identité, la cloche ne montre rien plutôt que l'activité de
+    // tout le monde. Pour un agent, les ACL ont déjà filtré côté serveur.
+    state.bellRows = views.rowsFromTable(table)
+      .filter(row => state.agentId !== null && Number(row.Agent) === Number(state.agentId));
+    const pageUrl = activityPageUrl();
+    elements.bellPage.hidden = !pageUrl;
+    if (pageUrl) elements.bellPage.href = pageUrl;
+    function setBellOpen(open) {
+      elements.bellPanel.hidden = !open;
+      elements.bellButton.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    elements.bellButton.addEventListener("click", () => {
+      setBellOpen(elements.bellPanel.hidden);
+    });
+    // Un clic hors du panneau ou Échap le referme. Le widget est dans une iframe :
+    // un clic ailleurs dans Grist n'arrive pas ici, d'où la fermeture au blur.
+    document.addEventListener("click", event => {
+      if (!elements.bellPanel.hidden && !elements.bell.contains(event.target)) setBellOpen(false);
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || elements.bellPanel.hidden) return;
+      setBellOpen(false);
+      elements.bellButton.focus();
+    });
+    window.addEventListener("blur", () => setBellOpen(false));
+    renderBell();
+    elements.bell.hidden = false;
+  }
+
+  async function loadShell() {
+    if (!views) throw new Error("socle de navigation indisponible");
+    const main = document.querySelector("main");
+    if (main && !main.id) main.id = "r3-main";
+    const [viewsTable, agentsTable, contextTable, access] = await Promise.all([
+      grist.docApi.fetchTable("_grist_Views"),
+      grist.docApi.fetchTable("Agents"),
+      grist.docApi.fetchTable("Contexte_utilisateur"),
+      grist.docApi.getAccessToken({ readOnly: true })
+    ]);
+    state.documentBase = views.documentBaseFromApi(access.baseUrl);
+    state.resolvedManifest = views.resolveManifest(views.PAGE_MANIFEST, viewsTable);
+    state.currentViewRef = resolveCurrentViewRef();
+    const agents = views.rowsFromTable(agentsTable);
+    const contexts = views.rowsFromTable(contextTable);
+    const realOwner = new Set(contexts.map(row => Number(row.Agent)).filter(Number.isInteger)).size > 1;
+    const agent = selectedAgent(agents, contexts, access.baseUrl);
+    // Capacité Activité ouverte le 2026-08-27, après la recette du dispatcher.
+    state.capabilities = realOwner && !agent
+      ? ownerCapabilities()
+      : views.capabilitiesFromAgent(agent, { realOwner, activity: true, publications: false });
+    state.agentId = agent?.id ?? null;
+    measureNavigation();
+    renderNavigation();
+    applyCapabilities();
+    loadBell().catch(() => {});   // la cloche ne doit jamais casser le shell
+    if (realOwner) {
+      elements.openGrist.hidden = false;
+      elements.openGrist.href = state.currentViewRef
+        ? views.pageUrl(state.documentBase, state.currentViewRef, document.referrer)
+        : state.documentBase;
+    }
+    document.body.classList.add("r3-shell-ready");
+    globalThis.R3AppShell = {
+      capabilities: state.capabilities,
+      agentId: agent?.id ?? null,
+      resolvedManifest: state.resolvedManifest,
+      documentBase: state.documentBase,
+      navigationMs: state.navigationMs,
+      applyCapabilities
+    };
+    if (typeof globalThis.CustomEvent === "function") {
+      document.dispatchEvent(new CustomEvent("r3:capabilities-ready", { detail: state.capabilities }));
+    }
+  }
+
+  grist.ready({ requiredAccess: "full" });
+  loadShell().catch(error => {
+    document.body.classList.add("r3-shell-ready");
+    elements.diagnostic.hidden = false;
+    elements.diagnostic.textContent = `Navigation indisponible : ${error?.message || error}`;
+  });
+})();
+
+(() => {
+  // Page 🧰 Outils : chaque outil est une section de la page. Le premier génère
+  // R3-REF-L3-ext, « Documentation relative à la sécurité pour les aérodromes
+  // français », depuis les documents externes en vigueur du MCT et le tableau
+  // des révisions (Editions_documents).
+  //
+  // Le document s'ouvre dans un nouvel onglet et s'imprime en PDF par le
+  // navigateur : ni bibliothèque PDF, ni serveur. Un nouvel onglet plutôt que
+  // l'iframe, parce que Grist ne garantit pas les boîtes modales (dont
+  // l'impression) dans le cadre du widget.
+
+  const L3 = Object.freeze({
+    code: "R3-REF-L3-ext",
+    titre: "Documentation relative à la sécurité pour les aérodromes français",
+    titreGarde: "DOCUMENTATION RELATIVE A LA SECURITE POUR LES AERODROMES FRANÇAIS",
+    // Codes Referentiels (Catégorie d'organisme) -> colonnes du tableau.
+    regimes: [["CUE", "Certifié UE"], ["CFR", "Certifié FR"], ["HUE", "Exemptés"], ["HOM", "Homologués"], ["HEL", "Hélistations"]],
+    // Le document affiche le créateur sous son nom d'usage.
+    createurs: { "DSAC-R3": "DSAC", MTO: "Météo France" }
+  });
+
+  // Libellés de l'éditeur du MCT : l'historique écrit à la validation se lit
+  // comme celui d'une modification faite dans la page MCT.
+  const CHAMPS_HISTORIQUE = {
+    No_Edition: "N° d’édition",
+    No_Version: "N° de version",
+    Date_de_publication_de_la_derniere_version: "Dernière publication"
+  };
+
+  const elements = {
+    notice: document.getElementById("notice"),
+    edition: document.getElementById("l3-edition"),
+    resume: document.getElementById("l3-resume"),
+    generer: document.getElementById("l3-generer"),
+    form: document.getElementById("l3-nouvelle"),
+    apercu: document.getElementById("l3-apercu"),
+    valider: document.getElementById("l3-valider")
+  };
+
+  const state = { charge: false, documents: [], referentiels: new Map(), editions: [], historique: [], saving: false, brouillonPour: null };
+
+  function rowsFromTable(table) {
+    const columns = Object.keys(table || {});
+    return (table?.id || []).map((id, index) => Object.fromEntries(
+      columns.map(column => [column, table[column]?.[index]])
+    ));
+  }
+
+  function setNotice(message, isError) {
+    elements.notice.textContent = message || "";
+    elements.notice.setAttribute("data-error", isError ? "true" : "false");
+  }
+
+  function echapper(valeur) {
+    return String(valeur ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+
+  // Colonne Date de Grist : minuit UTC.
+  function dateFr(epoch) {
+    if (!epoch && epoch !== 0) return "";
+    const d = new Date(Number(epoch) * 1000);
+    return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+  }
+
+  function dateIso(epoch) {
+    return epoch ? new Date(Number(epoch) * 1000).toISOString().slice(0, 10) : "";
+  }
+
+  function epochDepuisIso(iso) {
+    const [annee, mois, jour] = String(iso || "").split("-").map(Number);
+    return annee && mois && jour ? Date.UTC(annee, mois - 1, jour) / 1000 : null;
+  }
+
+  function liste(valeur) {
+    return Array.isArray(valeur) ? (valeur[0] === "L" ? valeur.slice(1) : valeur) : [];
+  }
+
+  function editionLibelle(edition, version) {
+    return `Ed${Number(edition)}v${Number(version)}`;
+  }
+
+  const collator = new Intl.Collator("fr", { numeric: true });
+
+  // Documents externes en vigueur, groupés par catégorie puis triés par code
+  // (ordre numérique : G2 avant G10). `surcharge` remplace l'édition du
+  // document généré lui-même, qui se liste à sa nouvelle édition.
+  function lignesDocuments(documents, referentiels, surcharge) {
+    const code = id => referentiels.get(Number(id))?.Code || "";
+    return documents
+      .filter(doc => doc.Document_en_vigueur === true && doc.Interne_Externe === "Externe")
+      .map(doc => {
+        const createur = code(doc.Createur_du_document);
+        const remplace = surcharge && surcharge.id === doc.id;
+        const edition = remplace ? surcharge.edition : doc.Edition_Version;
+        return {
+          categorie: code(doc.Categorie),
+          code: String(doc.Code || ""),
+          titre: doc.Titre || "",
+          lien: doc.Lien || "",
+          edition: edition && edition !== "-" ? edition : "",
+          date: dateFr(remplace ? surcharge.date : doc.Date_de_publication_de_la_derniere_version),
+          createur: L3.createurs[createur] || createur,
+          regimes: new Set(liste(doc.Regime_de_certification).map(code)),
+          precisions: doc.Precisions_sur_le_perimetre || ""
+        };
+      })
+      .sort((a, b) => collator.compare(a.categorie, b.categorie) || collator.compare(a.code, b.code));
+  }
+
+  // Brouillon du texte « Modification » : ce qui a changé depuis la dernière
+  // édition. Abrogations et ajouts viennent de l'historique du MCT (la case
+  // « Document en vigueur ») ; les mises à jour, de la date de publication.
+  // ponytail: l'historique du MCT commence à la reprise du 2026-12-20 ; avant,
+  // seules les mises à jour (par la date) remontent. Le texte reste à relire.
+  function brouillonModification(documents, historique, depuis) {
+    const parId = new Map(documents.map(doc => [doc.id, doc]));
+    const externe = doc => doc && doc.Interne_Externe === "Externe";
+    const finJour = Number(depuis) + 86400;
+    const bascules = new Map();
+    for (const ligne of [...historique].sort((a, b) => a.Date - b.Date)) {
+      if (ligne.Champ !== "Document en vigueur" || !(Number(ligne.Date) >= finJour)) continue;
+      bascules.set(Number(ligne.Document_concerne), ligne.Apres);
+    }
+    const intitule = doc => `• ${doc.Code} - ${doc.Titre || ""}`.trim();
+    const ajouts = [];
+    const abrogations = [];
+    for (const [id, apres] of bascules) {
+      const doc = parId.get(id);
+      if (!externe(doc)) continue;
+      if (apres === "Oui" && doc.Document_en_vigueur === true) ajouts.push(doc);
+      if (apres === "Non" && doc.Document_en_vigueur !== true) abrogations.push(doc);
+    }
+    const dejaAjoutes = new Set(ajouts.map(doc => doc.id));
+    const misAJour = documents.filter(doc => externe(doc) && doc.Document_en_vigueur === true
+      && !dejaAjoutes.has(doc.id) && doc.Code !== L3.code
+      && Number(doc.Date_de_publication_de_la_derniere_version) > Number(depuis));
+    const parCode = (a, b) => collator.compare(String(a.Code), String(b.Code));
+    const blocs = [];
+    if (ajouts.length) blocs.push("Ajout des documents suivants :", ...ajouts.sort(parCode).map(intitule));
+    if (misAJour.length) {
+      blocs.push("Mise à jour des éditions et des versions à la suite de la révision des documents suivants :",
+        ...misAJour.sort(parCode).map(intitule));
+    }
+    if (abrogations.length) blocs.push("Abrogation des documents suivants :", ...abrogations.sort(parCode).map(intitule));
+    return blocs.join("\n");
+  }
+
+  // Une édition validée doit avancer : (édition, version) strictement après la
+  // courante, date au moins égale, texte non vide.
+  function controleEdition(courante, nouvelle) {
+    if (!Number.isInteger(nouvelle.edition) || nouvelle.edition < 1
+      || !Number.isInteger(nouvelle.version) || nouvelle.version < 0) {
+      return "Édition et version doivent être des nombres entiers.";
+    }
+    const avance = nouvelle.edition > courante.edition
+      || (nouvelle.edition === courante.edition && nouvelle.version > courante.version);
+    if (!avance) return `L’édition doit suivre ${editionLibelle(courante.edition, courante.version)}.`;
+    if (!nouvelle.date) return "La date de l’édition manque.";
+    if (courante.date && nouvelle.date < courante.date) return `La date ne peut précéder celle de l’édition en vigueur (${dateFr(courante.date)}).`;
+    if (!String(nouvelle.modification || "").trim()) return "Décrivez les modifications de cette édition.";
+    return null;
+  }
+
+  // Lignes en « • » ou « - » : puces ; les autres : paragraphes.
+  function modificationHtml(texte) {
+    const blocs = [];
+    for (const ligne of String(texte || "").split("\n").map(l => l.trim()).filter(Boolean)) {
+      const puce = ligne.match(/^[•-]\s*(.*)$/);
+      if (puce) {
+        if (blocs.at(-1)?.puces) blocs.at(-1).puces.push(puce[1]);
+        else blocs.push({ puces: [puce[1]] });
+      } else {
+        blocs.push({ texte: ligne });
+      }
+    }
+    return blocs.map(b => b.puces
+      ? `<ul>${b.puces.map(p => `<li>${echapper(p)}</li>`).join("")}</ul>`
+      : `<p>${echapper(b.texte)}</p>`).join("");
+  }
+
+  // Feuille d'impression : du papier, hors du mode sombre — les couleurs y sont
+  // donc fixes. Le pied « Page X sur Y » repose sur les marges de page CSS
+  // (Chrome, Edge) ; Firefox imprime le document sans ce pied.
+  function documentHtml({ lignes, revisions, edition, lienMeteor, logos }) {
+    const pied = `${L3.titre} | ${L3.code} | Page " counter(page) " sur " counter(pages) "`;
+    const regimes = L3.regimes;
+    const entete = `<tr><th>Code</th><th>Titre</th><th>Édition</th><th>Créateur</th>${
+      regimes.map(([, libelle]) => `<th>${echapper(libelle)}</th>`).join("")}<th>Précisions sur le périmètre d'applicabilité</th></tr>`;
+    const corps = lignes.map(l => `<tr><td class="code">${echapper(l.code)}</td><td>${
+      l.lien ? `<a href="${echapper(l.lien)}">${echapper(l.titre)}</a>` : echapper(l.titre)}</td><td>${
+      l.edition ? `${echapper(l.edition)}<br>` : ""}${echapper(l.date)}</td><td>${echapper(l.createur)}</td>${
+      regimes.map(([code]) => `<td class="x">${l.regimes.has(code) ? "X" : ""}</td>`).join("")}<td>${echapper(l.precisions)}</td></tr>`).join("");
+    const historique = revisions.map(r => `<tr><td>${echapper(r.Edition)}</td><td>${echapper(dateFr(r.Date))}</td><td>${
+      modificationHtml(r.Modification)}</td></tr>`).join("");
+    return `<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>${echapper(L3.code)} ${echapper(edition)}</title>
+<style>
+  @page { size: A4 landscape; margin: 14mm 14mm 16mm;
+    @bottom-right { content: "${pied}"; font: 8pt Arial, Helvetica, sans-serif; } }
+  @page :first { @bottom-right { content: none; }
+    @bottom-left { content: "50 rue Henry Farman 75720 Paris CEDEX 15 – Tél. : +33 (0)1 58 09 43 21 – Mél : dsac-rex-aer-bf@aviation-civile.gouv.fr"; font: 8pt Arial, Helvetica, sans-serif; } }
+  * { box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  body { margin: 0; color: #000; background: #fff; font: 9pt Arial, Helvetica, sans-serif; }
+  a { color: #3a4a8c; }
+  .garde { break-after: page; min-height: 175mm; }
+  .logos { display: flex; justify-content: space-between; align-items: flex-start; }
+  .logos .ministere { height: 30mm; } .logos .dsac { height: 19mm; }
+  .logos .ministere { filter: brightness(1.04); } /* fond #f6f6f6 du fichier source -> blanc */
+  .directions { margin-top: 12mm; font-style: italic; line-height: 1.7; }
+  .reference { margin-top: 8mm; font-style: italic; }
+  .garde h1 { margin: 26mm 0 10mm; font-size: 14pt; text-align: center; }
+  .garde .lien { font-style: italic; }
+  .revisions { break-after: page; }
+  .revisions h2 { margin: 0; font-size: 12pt; }
+  .revisions > p { margin: 1mm 0 3mm; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th, td { padding: 1.5mm 2mm; border: 1px solid #888; text-align: left; vertical-align: middle; }
+  th { font-weight: bold; }
+  .revisions th { background: #f2f2f2; }
+  .revisions td { vertical-align: middle; }
+  .revisions td p { margin: 0; }
+  .revisions td ul { margin: 0.5mm 0 0.5mm 6mm; padding-left: 4mm; }
+  .documents { table-layout: fixed; }
+  .documents th, .documents td { border-color: #bbb; font-size: 8pt; overflow-wrap: break-word; }
+  .documents th { height: 14mm; }
+  .documents tbody tr:nth-child(odd) { background: #f2f2f2; }
+  .documents .code { font-weight: bold; }
+  .documents .x { text-align: center; }
+  .barre { position: sticky; top: 0; display: flex; gap: 12px; align-items: center; padding: 10px 14px; margin-bottom: 14px; background: #0f468c; color: #fff; font: 13px Arial, sans-serif; }
+  .barre button { padding: 7px 12px; border: 0; border-radius: 6px; background: #fff; color: #0f468c; font-weight: bold; cursor: pointer; }
+  @media screen { body { max-width: 297mm; margin: 0 auto; padding: 0 12mm 12mm; } }
+  @media print { .barre { display: none; } }
+</style></head><body>
+<div class="barre"><button type="button" onclick="print()">Imprimer ou enregistrer en PDF</button>
+<span>Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF » (ou Ctrl+P si le bouton ne répond pas).</span></div>
+<section class="garde">
+  <div class="logos"><img class="ministere" src="${echapper(logos.ministere)}" alt="Ministère des Transports"><img class="dsac" src="${echapper(logos.dsac)}" alt="DGAC – DSAC"></div>
+  <div class="directions">Direction générale de l’aviation civile<br>Direction de la sécurité de l’aviation civile<br>Direction technique aéroports et navigation aérienne<br>Pôle aéroports</div>
+  <p class="reference">Réf. : ${echapper(L3.code)}</p>
+  <h1>${echapper(L3.titreGarde)}</h1>
+  ${lienMeteor ? `<p class="lien">La version à jour de ce document est disponible sur <a href="${echapper(lienMeteor)}">${echapper(lienMeteor)}</a></p>` : ""}
+</section>
+<section class="revisions">
+  <h2>Révision du document</h2>
+  <p>Le tableau suivant identifie les modifications apportées dans le présent document depuis sa création.</p>
+  <table><colgroup><col style="width:7%"><col style="width:10%"><col></colgroup>
+  <thead><tr><th>Edition</th><th>Date</th><th>Modification</th></tr></thead><tbody>${historique}</tbody></table>
+</section>
+<table class="documents"><colgroup><col style="width:8%"><col style="width:19%"><col style="width:8.5%"><col style="width:8%">${
+    regimes.map(() => '<col style="width:8%">').join("")}<col></colgroup><thead>${entete}</thead><tbody>${corps}</tbody></table>
+</body></html>`;
+  }
+
+  function capacites() {
+    return globalThis.R3AppShell?.capabilities || {};
+  }
+
+  function ficheL3() {
+    return state.documents.find(doc => doc.Code === L3.code) || null;
+  }
+
+  function revisionsL3(fiche) {
+    return state.editions
+      .filter(e => fiche && Number(e.Document) === fiche.id)
+      .sort((a, b) => Number(a.Date) - Number(b.Date) || collator.compare(String(a.Edition), String(b.Edition)));
+  }
+
+  function lireFormulaire() {
+    const champs = elements.form.elements;
+    return {
+      edition: Number(champs.edition.value),
+      version: Number(champs.version.value),
+      date: epochDepuisIso(champs.date.value),
+      modification: champs.modification.value
+    };
+  }
+
+  function editionCourante(fiche) {
+    return {
+      edition: Number(fiche.No_Edition) || 0,
+      version: Number(fiche.No_Version) || 0,
+      date: Number(fiche.Date_de_publication_de_la_derniere_version) || null
+    };
+  }
+
+  function render() {
+    if (!state.charge) return;
+    const fiche = ficheL3();
+    if (!fiche) {
+      elements.edition.textContent = "";
+      elements.resume.textContent = `${L3.code} est introuvable dans les documents du MCT.`;
+      elements.generer.disabled = true;
+      elements.form.hidden = true;
+      return;
+    }
+    const revisions = revisionsL3(fiche);
+    const lignes = lignesDocuments(state.documents, state.referentiels);
+    elements.generer.disabled = false;
+    elements.edition.textContent = `Édition en vigueur : ${fiche.Edition_Version} du ${dateFr(fiche.Date_de_publication_de_la_derniere_version)}`;
+    elements.resume.textContent = `${lignes.length} documents externes en vigueur · ${revisions.length} révisions au tableau`;
+
+    // Valider une édition : agents DSAC/ANA (Gestion_MCT), comme la règle d'accès.
+    elements.form.hidden = !capacites().gestionMct;
+    // Le brouillon n'est recalculé que si l'édition en vigueur a changé : une
+    // saisie en cours survit à un rechargement des données.
+    const cle = `${fiche.id}:${fiche.Edition_Version}:${fiche.Date_de_publication_de_la_derniere_version}`;
+    if (state.brouillonPour !== cle) {
+      state.brouillonPour = cle;
+      const courante = editionCourante(fiche);
+      const champs = elements.form.elements;
+      champs.edition.value = String(courante.edition);
+      champs.version.value = String(courante.version + 1);
+      champs.date.value = new Date().toLocaleDateString("sv-SE");
+      champs.modification.value = brouillonModification(state.documents, state.historique,
+        fiche.Date_de_publication_de_la_derniere_version);
+    }
+    const suivante = lireFormulaire();
+    elements.valider.textContent = `Valider l’édition ${editionLibelle(suivante.edition, suivante.version)}`;
+  }
+
+  function ouvrir(html) {
+    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    const onglet = window.open(url, "_blank");
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (!onglet) setNotice("Le navigateur a bloqué l’ouverture du document : autorisez les fenêtres pour cette page.", true);
+  }
+
+  function logos() {
+    return {
+      ministere: new URL("logo-ministere.jpg", window.location.href).href,
+      dsac: new URL("logo-dsac.jpg", window.location.href).href
+    };
+  }
+
+  function generer(brouillon) {
+    const fiche = ficheL3();
+    if (!fiche) return;
+    let revisions = revisionsL3(fiche);
+    let edition = fiche.Edition_Version;
+    let surcharge = null;
+    if (brouillon) {
+      const nouvelle = lireFormulaire();
+      const erreur = controleEdition(editionCourante(fiche), nouvelle);
+      if (erreur) {
+        setNotice(erreur, true);
+        return;
+      }
+      edition = editionLibelle(nouvelle.edition, nouvelle.version);
+      surcharge = { id: fiche.id, edition, date: nouvelle.date };
+      revisions = [...revisions, { Edition: edition, Date: nouvelle.date, Modification: nouvelle.modification }];
+    }
+    ouvrir(documentHtml({
+      lignes: lignesDocuments(state.documents, state.referentiels, surcharge),
+      revisions,
+      edition: brouillon ? `${edition} (projet)` : edition,
+      lienMeteor: fiche.Lien,
+      logos: logos()
+    }));
+    setNotice(brouillon ? `Aperçu de l’édition ${edition} ouvert dans un nouvel onglet.` : `${L3.code} ${edition} ouvert dans un nouvel onglet.`);
+  }
+
+  // Un seul lot : la révision, la nouvelle édition de la fiche MCT et sa trace
+  // dans l'historique du MCT. Insécable, même si Grist recharge l'iframe.
+  function actionsValidation(fiche, nouvelle) {
+    const apres = {
+      No_Edition: nouvelle.edition,
+      No_Version: nouvelle.version,
+      Date_de_publication_de_la_derniere_version: nouvelle.date
+    };
+    const avant = {
+      No_Edition: fiche.No_Edition,
+      No_Version: fiche.No_Version,
+      Date_de_publication_de_la_derniere_version: fiche.Date_de_publication_de_la_derniere_version
+    };
+    const lisible = (cle, valeur) => (cle.startsWith("Date") ? dateIso(valeur) : String(valeur ?? ""));
+    const traces = Object.keys(apres)
+      .filter(cle => lisible(cle, avant[cle]) !== lisible(cle, apres[cle]))
+      .map(cle => ({ Document_concerne: fiche.id, Operation: "Modification", Champ: CHAMPS_HISTORIQUE[cle],
+        Avant: lisible(cle, avant[cle]), Apres: lisible(cle, apres[cle]) }));
+    const actions = [
+      ["AddRecord", "Editions_documents", null, {
+        Document: fiche.id,
+        Edition: editionLibelle(nouvelle.edition, nouvelle.version),
+        Date: nouvelle.date,
+        Modification: nouvelle.modification.trim()
+      }],
+      ["UpdateRecord", "Documents_MCT", fiche.id, apres]
+    ];
+    if (traces.length) {
+      const colonnes = {};
+      for (const cle of Object.keys(traces[0])) colonnes[cle] = traces.map(t => t[cle]);
+      actions.push(["BulkAddRecord", "Documents_MCT_historique", traces.map(() => null), colonnes]);
+    }
+    return actions;
+  }
+
+  async function valider(event) {
+    event.preventDefault();
+    const fiche = ficheL3();
+    if (!fiche || state.saving) return;
+    const nouvelle = lireFormulaire();
+    const erreur = controleEdition(editionCourante(fiche), nouvelle);
+    if (erreur) {
+      setNotice(erreur, true);
+      return;
+    }
+    state.saving = true;
+    elements.valider.disabled = true;
+    try {
+      await grist.docApi.applyUserActions(actionsValidation(fiche, nouvelle));
+      await loadData();
+      setNotice(`Édition ${editionLibelle(nouvelle.edition, nouvelle.version)} validée : générez-la pour la publier.`);
+    } catch (error) {
+      setNotice(`Édition non validée : ${error?.message || error}`, true);
+    } finally {
+      state.saving = false;
+      elements.valider.disabled = false;
+    }
+  }
+
+  async function loadData() {
+    try {
+      const [documents, referentiels, editions, historique] = await Promise.all([
+        grist.docApi.fetchTable("Documents_MCT"),
+        grist.docApi.fetchTable("Referentiels"),
+        grist.docApi.fetchTable("Editions_documents"),
+        grist.docApi.fetchTable("Documents_MCT_historique")
+      ]);
+      state.documents = rowsFromTable(documents);
+      state.referentiels = new Map(rowsFromTable(referentiels).map(row => [row.id, row]));
+      state.editions = rowsFromTable(editions);
+      state.historique = rowsFromTable(historique);
+      state.charge = true;
+      setNotice("");
+      render();
+    } catch (error) {
+      setNotice(`Chargement impossible : ${error?.message || error}`, true);
+    }
+  }
+
+  elements.generer.addEventListener("click", () => generer(false));
+  elements.apercu.addEventListener("click", () => generer(true));
+  elements.form.addEventListener("submit", valider);
+  elements.form.addEventListener("input", render);
+  document.addEventListener("r3:capabilities-ready", render);
+  grist.ready({ requiredAccess: "full" });
+  loadData();
+})();
+
+</script>
+</body>
+</html>
