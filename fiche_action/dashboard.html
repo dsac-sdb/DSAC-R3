@@ -2651,6 +2651,47 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     return Boolean(globalThis.R3AppShell?.capabilities?.gestionActions);
   }
 
+  // Miroir des règles d'accès : les rédacteurs, et le responsable sur la sienne
+  // (sauf visibilité et processus, réservés aux rédacteurs).
+  function canEditAction(action) {
+    const shell = globalThis.R3AppShell;
+    if (canManageActions()) return true;
+    return Boolean(shell?.capabilities?.active && shell.agentId)
+      && Number(validScalar(action?.Responsable)) === Number(shell.agentId);
+  }
+
+  // Changer qui voit l'action : un rédacteur, et DSAC/ANA seul quand elle est
+  // ouverte à tous les services, donc portée par le processus entier.
+  function canEditPerimetre(action) {
+    if (!canManageActions()) return false;
+    const caps = globalThis.R3AppShell.capabilities;
+    return Boolean(caps.annuaireTousServices || caps.realOwner || refListIds(action.Visibilite).length);
+  }
+
+  // Qui verrait l'action après enregistrement : même calcul que les règles.
+  function verraitAction(agent, visibilite, processus) {
+    return {
+      service: !visibilite.length || visibilite.includes(Number(agent.Service)),
+      processus: Boolean(agent.Tous_processus) || refListIds(agent.Processus).some(id => processus.includes(Number(id)))
+    };
+  }
+
+  // Refus avant écriture : ni l'auteur du changement ni le responsable ne perdent
+  // l'action de vue. `moi` absent : propriétaire, que rien ne limite.
+  function refusPerimetre({ visibilite, processus, moi, responsable }) {
+    if (moi) {
+      const vue = verraitAction(moi, visibilite, processus);
+      if (!vue.service) return "vous ne verriez plus cette action. Gardez votre service dans la visibilité.";
+      if (!vue.processus) return "vous ne verriez plus cette action. Gardez au moins un de vos processus.";
+    }
+    if (responsable) {
+      const vue = verraitAction(responsable, visibilite, processus);
+      if (!vue.service) return "le responsable ne verrait pas cette action. Ajoutez son service à la visibilité, ou changez de responsable.";
+      if (!vue.processus) return "le responsable ne verrait pas cette action. Ajoutez un de ses processus, ou changez de responsable.";
+    }
+    return "";
+  }
+
   function normalize(value) {
     return String(value ?? "")
       .normalize("NFD")
@@ -4274,7 +4315,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     const input = make("input");
     input.type = "checkbox";
     input.checked = close;
-    input.disabled = close || !canManageActions();
+    input.disabled = close || !canEditAction(action);
     input.setAttribute("aria-label", "Action terminée");
     input.addEventListener("change", () => terminerDepuisLaFiche(action.id));
     label.appendChild(input);
@@ -4299,7 +4340,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     const controls = make("div", "header-actions");
     controls.appendChild(copyRecordLinkButton(action.id));
     state.boutonModifier = null;
-    if (canManageActions()) {
+    if (canEditAction(action)) {
       const edit = make("button", "button button-secondary", "Modifier");
       edit.type = "button";
       edit.addEventListener("click", () => openEditor(action.id));
@@ -4466,7 +4507,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       : "";
     elements.subactionProgress.style.width = `${liste.length ? Math.round(fermees / liste.length * 100) : 0}%`;
     elements.subactionProgressTrack.hidden = !liste.length;
-    elements.subactionHelp.hidden = !canManageActions();
+    elements.subactionHelp.hidden = !canEditAction(action);
     for (const sous of liste) {
       const row = make("div", "subaction-row");
       row.classList.toggle("is-closed", !estOuverte(sous));
@@ -5346,6 +5387,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     renderResourceEditor(action);
     selectionnerReferences(fields.visibilite, state.services, refListIds(action.Visibilite));
     selectionnerReferences(fields.processus, state.processus, refListIds(action.Processus));
+    fields.visibilite.disabled = fields.processus.disabled = !canEditPerimetre(action);
     [...elements.editForm.querySelectorAll("input, select, textarea")]
       .forEach(control => control.setCustomValidity(""));
     elements.editResponsableSuggestions.hidden = true;
@@ -5381,6 +5423,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     elements.editSubactionsBlock.hidden = true;
     elements.editSubactionsLater.hidden = false;
     const fields = elements.editForm.elements;
+    fields.visibilite.disabled = fields.processus.disabled = false;
     fillMultiSelect(fields.visibilite, state.services);
     // Valeur de départ : les processus de l'agent, sans quoi les droits
     // d'accès refuseraient la création (2026-12-21) ; R3 s'il n'est pas identifié.
@@ -5647,9 +5690,27 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       Elements_du_MCT_concerne: mctRefList(fields.mct),
       Parties_interessees: agentRefList(fields.parties_interessees),
       // Vide = aucune restriction, convention retenue a l'import des plans.
-      Visibilite: ["L", ...[...fields.visibilite.selectedOptions].map(option => Number(option.value))],
-      Processus: ["L", ...[...fields.processus.selectedOptions].map(option => Number(option.value))]
+      // Verrouillés (canEditPerimetre) : les envoyer, même inchangés, ferait
+      // refuser tout l'enregistrement.
+      ...(!fields.visibilite.disabled ? {
+        Visibilite: ["L", ...[...fields.visibilite.selectedOptions].map(option => Number(option.value))],
+        Processus: ["L", ...[...fields.processus.selectedOptions].map(option => Number(option.value))]
+      } : {})
     };
+  }
+
+  // Une action déjà hors de vue de son responsable (reprise Planner) reste
+  // modifiable tant que l'on ne touche ni au responsable ni au périmètre.
+  function refusDeLEnregistrement(update, avant) {
+    const change = champ => !avant || (champ in update && comparable(champ, avant[champ]) !== comparable(champ, update[champ]));
+    if (!["Visibilite", "Processus", "Responsable"].some(change)) return "";
+    const shell = globalThis.R3AppShell;
+    return refusPerimetre({
+      visibilite: refListIds(update.Visibilite ?? avant?.Visibilite).map(Number),
+      processus: refListIds(update.Processus ?? avant?.Processus).map(Number),
+      moi: shell?.capabilities?.realOwner ? null : state.agents.get(Number(shell?.agentId)),
+      responsable: state.agents.get(Number(update.Responsable))
+    });
   }
 
   async function submitEditor(event) {
@@ -5669,6 +5730,8 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     let brouillons = [];
     try {
       update = editorUpdate();
+      const refus = refusDeLEnregistrement(update, creating ? null : state.editingSnapshot);
+      if (refus) throw new Error(refus);
       resourceDrafts = readResourceEditorDrafts();
       if (!creating) brouillons = lireSousActionsEditeur();
     } catch (error) {
@@ -5694,7 +5757,12 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     const actionId = state.editingId;
     let actionPersisted = false;
     let savedId = actionId;
+    // Un responsable non rédacteur qui confie l'action à un autre perd ses
+    // droits dès l'écriture : sous-actions et liens passent donc avant.
+    const cede = !creating && !canManageActions()
+      && Number(update.Responsable || 0) !== Number(validScalar(state.editingSnapshot?.Responsable) || 0);
     try {
+      let resources = cede ? await syncActionResources(actionId, resourceDrafts) : null;
       if (creating) {
         const result = await grist.docApi.applyUserActions([...creationsEtiquettes(), ["AddRecord", "Actions", null, {
           ...update,
@@ -5709,7 +5777,9 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
         // lot : un rechargement d'iframe apres l'ecriture ne peut plus perdre
         // les traces, ni laisser une action sans ses sous-actions.
         const sousActions = planSousActions(actionId, sousActionsDe(actionId), brouillons);
-        const lot = [...creationsEtiquettes(), ["UpdateRecord", "Actions", actionId, update], ...sousActions.ecritures];
+        const ecritureAction = ["UpdateRecord", "Actions", actionId, update];
+        const lot = [...creationsEtiquettes(), ...(cede
+          ? [...sousActions.ecritures, ecritureAction] : [ecritureAction, ...sousActions.ecritures])];
         const commentaire = elements.parentCommentForm.elements.contenu.value.trim();
         if (commentaire) {
           lot.push(["AddRecord", "Actions_commentaires", null, {
@@ -5731,7 +5801,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       }
       // La creation reste en deux temps : pas de Row ID avant l'AddRecord.
       const trace = creating ? await tracer(savedId, null, update) : "";
-      const resources = await syncActionResources(savedId, resourceDrafts);
+      resources ??= await syncActionResources(savedId, resourceDrafts);
       const traceRessources = await tracerRessources(savedId, resources.avant, resources.apres);
       fermerEdition();
       await loadData();
