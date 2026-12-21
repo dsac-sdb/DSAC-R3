@@ -822,7 +822,8 @@
         </div>
         <label class="tri-liste">Trier par
           <select id="sort-select">
-            <option value="echeance">Échéance</option>
+            <option value="prochaine">Prochaine échéance</option>
+            <option value="finale">Échéance finale</option>
             <option value="priorite">Priorité</option>
             <option value="avancement">Avancement</option>
             <option value="commentaire">Dernier commentaire</option>
@@ -3183,10 +3184,13 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   }
 
   // Tri de la liste (menu « Trier par ») : les actions closes passent toujours
-  // après les ouvertes ; à égalité, l'échéance puis le titre départagent.
+  // après les ouvertes ; à égalité, la plus proche des deux échéances, puis le
+  // titre départagent (une action sans prochaine échéance se range donc par sa
+  // finale).
   const RANG_PRIORITE = { Important: 0, Moyen: 1, Faible: 2 };
   const TRIS_ACTIONS = {
-    echeance: (a, b) => parDate(actionDeadline(a), actionDeadline(b)),
+    prochaine: (a, b) => parDate(a.Prochaine_echeance, b.Prochaine_echeance),
+    finale: (a, b) => parDate(a.Echeance_finale, b.Echeance_finale),
     priorite: (a, b) => (RANG_PRIORITE[a.Priorite] ?? 9) - (RANG_PRIORITE[b.Priorite] ?? 9),
     avancement: (a, b) => referenceOrder(reference(a.Avancement)) - referenceOrder(reference(b.Avancement)),
     commentaire: (a, b) => parDate(-dernierCommentaire(a), -dernierCommentaire(b)),
@@ -3202,9 +3206,9 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   }
 
   function trierActions(actions, cle) {
-    const tri = TRIS_ACTIONS[cle] || TRIS_ACTIONS.echeance;
+    const tri = TRIS_ACTIONS[cle] || TRIS_ACTIONS.prochaine;
     return [...actions].sort((a, b) => Number(isClosed(a)) - Number(isClosed(b))
-      || tri(a, b) || TRIS_ACTIONS.echeance(a, b) || collator.compare(a.Titre || "", b.Titre || ""));
+      || tri(a, b) || parDate(actionDeadline(a), actionDeadline(b)) || collator.compare(a.Titre || "", b.Titre || ""));
   }
 
   function actionConcernsAgent(action, agentId) {
