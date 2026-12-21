@@ -782,6 +782,20 @@
         <div id="tags-filter" class="multi-filter-options"></div>
       </details>
     </div>
+    <div class="filter-field multi-filter">
+      <span id="instances-filter-label">Instance de pilotage</span>
+      <details>
+        <summary aria-labelledby="instances-filter-label instances-filter-summary"><strong id="instances-filter-summary">Toutes les instances</strong></summary>
+        <div id="instances-filter" class="multi-filter-options"></div>
+      </details>
+    </div>
+    <div class="filter-field multi-filter">
+      <span id="processus-filter-label">Processus</span>
+      <details>
+        <summary aria-labelledby="processus-filter-label processus-filter-summary"><strong id="processus-filter-summary">Tous mes processus</strong></summary>
+        <div id="processus-filter" class="multi-filter-options"></div>
+      </details>
+    </div>
         <div class="plus-de-filtres-actions">
           <button id="reset-filters" class="icon-button" type="button" title="Réinitialiser les filtres" aria-label="Réinitialiser les filtres">↺</button>
           <button id="refresh-button" class="icon-button" type="button" title="Actualiser les données" aria-label="Actualiser les données">
@@ -2475,6 +2489,11 @@
     visibilityFilter: document.getElementById("visibility-filter"),
     tagsFilter: document.getElementById("tags-filter"),
     tagsFilterSummary: document.getElementById("tags-filter-summary"),
+    instancesFilter: document.getElementById("instances-filter"),
+    instancesFilterSummary: document.getElementById("instances-filter-summary"),
+    processusFilter: document.getElementById("processus-filter"),
+    processusFilterSummary: document.getElementById("processus-filter-summary"),
+    filtersPanel: document.getElementById("filters-panel"),
     identityFilterField: document.getElementById("identity-filter-field"),
     identityFilter: document.getElementById("identity-filter"),
     historyPanel: document.getElementById("history-panel"),
@@ -3163,6 +3182,8 @@
     const onlyMine = elements.myActionsFilter.checked;
     const visibility = elements.visibilityFilter.value;
     const tags = selectedCheckboxValues(elements.tagsFilter);
+    const instances = selectedCheckboxValues(elements.instancesFilter);
+    const processus = selectedCheckboxValues(elements.processusFilter);
     // « Me concernant » passe par Contributeurs_actifs : les responsables des
     // sous-actions ouvertes y sont deja, calcules par Grist.
     const visibles = state.actions.filter(action => {
@@ -3176,6 +3197,8 @@
       if (visibility === "mine" && !visibleServices.has(String(currentAgentServiceId()))) return false;
       if (visibility === "all" && visibleServices.size) return false;
       if (tags.size && !choiceValues(action.Etiquettes).some(tag => tags.has(String(tag)))) return false;
+      if (instances.size && !instances.has(String(action.Instance_de_pilotage))) return false;
+      if (processus.size && !refListIds(action.Processus).some(id => processus.has(String(id)))) return false;
       if (clauses.length && !matchesSearch(state.searchIndexes.get(action.id), clauses)) return false;
       return true;
     });
@@ -3188,7 +3211,9 @@
   // finale).
   const RANG_PRIORITE = { Important: 0, Moyen: 1, Faible: 2 };
   const TRIS_ACTIONS = {
-    prochaine: (a, b) => parDate(a.Prochaine_echeance, b.Prochaine_echeance),
+    // Sans prochaine échéance, l'action se range par sa finale (2026-12-21) :
+    // elle ne passe plus derrière des actions qui finissent après elle.
+    prochaine: (a, b) => parDate(a.Prochaine_echeance || a.Echeance_finale, b.Prochaine_echeance || b.Echeance_finale),
     finale: (a, b) => parDate(a.Echeance_finale, b.Echeance_finale),
     priorite: (a, b) => (RANG_PRIORITE[a.Priorite] ?? 9) - (RANG_PRIORITE[b.Priorite] ?? 9),
     avancement: (a, b) => referenceOrder(reference(a.Avancement)) - referenceOrder(reference(b.Avancement)),
@@ -3236,7 +3261,57 @@
     elements.deadlineFilter.value = "";
     elements.myActionsFilter.checked = false;
     elements.visibilityFilter.value = "";
-    clearCheckboxFilter(elements.tagsFilter, elements.tagsFilterSummary, "Toutes les étiquettes");
+    for (const [, [liste, resume, vide]] of Object.entries(FILTRES_CASES)) {
+      clearCheckboxFilter(elements[liste], elements[resume], vide);
+    }
+  }
+
+  // Filtres retenus par le navigateur (2026-12-21), sauf la recherche libre :
+  // oubliée, elle viderait la liste sans raison visible. Écrits sur un geste de
+  // l'utilisateur seulement : le lien qui lève les filtres pour montrer son
+  // action ne les efface pas pour le rechargement suivant.
+  const CLE_FILTRES = "r3-filtres:actions";
+  const FILTRES_MENUS = { statut: "statusFilter", priorite: "priorityFilter", echeance: "deadlineFilter", visibilite: "visibilityFilter" };
+  const FILTRES_CASES = {
+    etiquettes: ["tagsFilter", "tagsFilterSummary", "Toutes les étiquettes"],
+    instances: ["instancesFilter", "instancesFilterSummary", "Toutes les instances"],
+    processus: ["processusFilter", "processusFilterSummary", "Tous mes processus"]
+  };
+
+  function sauverFiltres() {
+    const etat = { responsable: elements.ownerFilter.value, mes: elements.myActionsFilter.checked };
+    for (const [cle, menu] of Object.entries(FILTRES_MENUS)) etat[cle] = elements[menu].value;
+    for (const [cle, [liste]] of Object.entries(FILTRES_CASES)) etat[cle] = [...selectedCheckboxValues(elements[liste])];
+    try { globalThis.localStorage?.setItem(CLE_FILTRES, JSON.stringify(etat)); } catch (_) { /* stockage refusé */ }
+  }
+
+  // Une valeur disparue (option retirée, étiquette supprimée) est ignorée.
+  function restaurerFiltres() {
+    let etat = null;
+    try { etat = JSON.parse(globalThis.localStorage?.getItem(CLE_FILTRES) || "null"); } catch (_) { /* illisible */ }
+    if (!etat || typeof etat !== "object") return;
+    for (const [cle, menu] of Object.entries(FILTRES_MENUS)) {
+      if ([...elements[menu].options].some(option => option.value === etat[cle])) elements[menu].value = etat[cle];
+    }
+    elements.ownerFilter.value = typeof etat.responsable === "string" ? etat.responsable : "";
+    elements.myActionsFilter.checked = Boolean(etat.mes) && !elements.myActionsFilter.disabled;
+    for (const [cle, [liste, resume, vide]] of Object.entries(FILTRES_CASES)) {
+      const gardes = new Set(Array.isArray(etat[cle]) ? etat[cle].map(String) : []);
+      for (const input of elements[liste].filterInputs || []) input.checked = gardes.has(input.value);
+      updateCheckboxSummary(elements[liste], elements[resume], vide);
+    }
+  }
+
+  // Processus proposés : ceux de la fiche annuaire de l'agent (2026-12-21) ;
+  // tous tant que l'agent n'est pas identifié.
+  function remplirFiltreProcessus() {
+    const miens = new Set(refListIds(state.agents.get(state.currentAgentId)?.Processus).map(String));
+    fillCheckboxFilter(
+      elements.processusFilter,
+      elements.processusFilterSummary,
+      state.processus.filter(p => !miens.size || miens.has(String(p.id))).map(p => ({ value: p.id, label: p.label })),
+      FILTRES_CASES.processus[2]
+    );
   }
 
   function initialiserFiltresParDefaut() {
@@ -3535,6 +3610,12 @@
       elements.tagsFilterSummary,
       state.tags.map(tag => ({ value: tag, label: tag })),
       "Toutes les étiquettes"
+    );
+    fillCheckboxFilter(
+      elements.instancesFilter,
+      elements.instancesFilterSummary,
+      state.steeringBodies.map(instance => ({ value: instance.id, label: instance.label })),
+      FILTRES_CASES.instances[2]
     );
 
     const fields = elements.editForm.elements;
@@ -5220,9 +5301,11 @@
     elements.editSubactionsLater.hidden = false;
     const fields = elements.editForm.elements;
     fillMultiSelect(fields.visibilite, state.services);
-    // Le document est celui du processus R3 : c'est la valeur de départ.
+    // Valeur de départ : les processus de l'agent, sans quoi les droits
+    // d'accès refuseraient la création (2026-12-21) ; R3 s'il n'est pas identifié.
+    const siens = refListIds(state.agents.get(state.currentAgentId)?.Processus);
     selectionnerReferences(fields.processus, state.processus,
-      state.processus.filter(row => row.label === "R3").map(row => row.id));
+      siens.length ? siens : state.processus.filter(row => row.label === "R3").map(row => row.id));
     setPickerSelection(fields.etiquettes, elements.editEtiquettesTokens, []);
     setResponsibleSelection(null);
     setMctSelection(fields.mct, elements.editMctTokens, []);
@@ -5699,6 +5782,8 @@
 
       renderFilterOptions();
       configureIdentity(rowsFromTable(context));
+      remplirFiltreProcessus();
+      if (!state.initialized) restaurerFiltres();
       appliquerActionDemandee(state.initialized);
       renderDashboard();
       state.initialized = true;
@@ -5799,9 +5884,12 @@
     state.currentAgentId = Number(elements.identityFilter.value) || null;
     rememberIdentityId(state.currentAgentId);
     syncIdentityFilters();
+    remplirFiltreProcessus();
     renderDashboard();
   });
-  elements.resetFilters.addEventListener("click", resetFilters);
+  elements.resetFilters.addEventListener("click", () => { resetFilters(); sauverFiltres(); });
+  elements.filtersPanel.addEventListener("change", sauverFiltres);
+  elements.ownerFilter.addEventListener("input", sauverFiltres);
   elements.refresh.addEventListener("click", loadData);
   elements.addAction.addEventListener("click", () => openActionCreator());
   elements.editForm.addEventListener("submit", submitEditor);
