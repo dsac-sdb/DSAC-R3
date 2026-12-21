@@ -969,14 +969,15 @@
         <div class="edit-field">
           <span id="edit-visibilite-label">Visibilité <b>*</b></span>
           <label class="case-tous-services"><input name="tous_services" type="checkbox" /> Tous les services</label>
-          <select name="visibilite" multiple size="5" aria-labelledby="edit-visibilite-label"></select>
-          <small>« Tous les services » : action du processus entier, tenue par ses services pilotes. Sinon, au moins un service ; Ctrl (⌘ sur Mac) pour en choisir plusieurs.</small>
+          <fieldset name="visibilite" class="cases-perimetre" aria-labelledby="edit-visibilite-label"></fieldset>
+          <small>« Tous les services » : action du processus entier, tenue par ses services pilotes. Sinon, au moins un service.</small>
+          <small id="edit-perimetre-verrou" class="perimetre-verrou" hidden>🔒 Visibilité et processus ne sont modifiables que par un encadrant ou un service pilote.</small>
         </div>
-          <label class="edit-field">
-            <span>Processus <b>*</b></span>
-            <select name="processus" multiple size="5" required></select>
-            <small>Au moins un processus. Ctrl (⌘ sur Mac) pour en choisir plusieurs.</small>
-          </label>
+          <div class="edit-field">
+            <span id="edit-processus-label">Processus <b>*</b></span>
+            <fieldset name="processus" class="cases-perimetre" aria-labelledby="edit-processus-label"></fieldset>
+            <small>Au moins un processus.</small>
+          </div>
           <label class="edit-field">
             <span>Instance de pilotage</span>
             <select name="instance_pilotage"></select>
@@ -1530,7 +1531,6 @@
   .edit-field select,
   .edit-field textarea { width: 100%; min-height: 41px; padding: 9px 10px; border: 1px solid var(--r3-border-strong); border-radius: 7px; outline: 0; background: var(--r3-surface); }
   .edit-field textarea { min-height: 90px; resize: vertical; line-height: 1.45; }
-  .edit-field select[multiple] { min-height: 128px; padding: 6px; }
   .token-input {
     display: flex;
     min-height: 41px;
@@ -1652,6 +1652,14 @@
   .case-tous-services { display: flex; gap: 7px; align-items: center; font-size: 13px; }
   .case-tous-services input { width: auto; min-height: 0; margin: 0; }
   .case-tous-services:has(input:disabled) { opacity: .5; cursor: not-allowed; }
+  .cases-perimetre { display: grid; min-width: 0; max-height: 168px; overflow: auto; gap: 1px; margin: 0; padding: 5px; border: 1px solid var(--r3-border-strong); border-radius: 7px; background: var(--r3-surface); }
+  .case-perimetre { display: flex; gap: 8px; align-items: center; padding: 4px 5px; border-radius: 5px; font-size: 13px; cursor: pointer; }
+  .case-perimetre:hover { background: var(--blue-soft); }
+  .case-perimetre input { width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; flex: 0 0 auto; accent-color: var(--blue); cursor: inherit; }
+  .case-perimetre:has(input:disabled) { opacity: .5; cursor: not-allowed; }
+  .case-perimetre:has(input:disabled):hover { background: none; }
+  .cases-perimetre:disabled { border-style: dashed; background: var(--r3-surface-subtle); }
+  .edit-field .perimetre-verrou { color: var(--r3-text-label); font-size: 11px; }
   .check-terminee { position: relative; flex: 0 0 auto; width: 22px; height: 22px; cursor: pointer; }
   .action-header .check-terminee input,
   .edit-field .check-terminee input { position: absolute; inset: 0; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: inherit; }
@@ -2539,6 +2547,7 @@
     filtersPanel: document.getElementById("filters-panel"),
     identityFilterField: document.getElementById("identity-filter-field"),
     identityFilter: document.getElementById("identity-filter"),
+    editPerimetreVerrou: document.getElementById("edit-perimetre-verrou"),
     historyPanel: document.getElementById("history-panel"),
     identityWarning: document.getElementById("identity-warning"),
     resetFilters: document.getElementById("reset-filters"),
@@ -2696,6 +2705,7 @@
   // propriétaire, que rien ne limite.
   function refusPerimetre({ tousServices, visibilite, processus, auteur, responsable }) {
     const perimetre = { tousServices, visibilite, processus };
+    if (!processus.length) return "choisissez au moins un processus.";
     if (!tousServices && !visibilite.length) return "choisissez au moins un service, ou « Tous les services ».";
     if (auteur) {
       const vue = verraitAction(auteur, perimetre);
@@ -2713,14 +2723,43 @@
     return "";
   }
 
-  // Verrouillage des trois champs qui décident de qui voit l'action.
+  function valeursCochees(groupe) {
+    return (groupe.cases || []).filter(input => input.checked).map(input => Number(input.value));
+  }
+
+  // Cases que l'agent ne peut pas retirer sans perdre l'action de vue : son
+  // service, et le dernier de ses processus. `auteur` absent : aucune.
+  function casesRetenues(auteur, visibilite, processus) {
+    if (!auteur) return { service: null, processus: null };
+    const siens = refListIds(auteur.Processus).map(Number).filter(id => processus.includes(id));
+    return {
+      service: visibilite.includes(Number(auteur.Service)) ? Number(auteur.Service) : null,
+      processus: !auteur.Tous_processus && siens.length === 1 ? siens[0] : null
+    };
+  }
+
+  // Verrouillage des trois champs qui décident de qui voit l'action. Appelé
+  // après leur remplissage, puis à chaque case touchée.
   function verrouillerPerimetre(modifiable) {
     const fields = elements.editForm.elements;
-    const auteur = moi();
+    const auteur = proprietaireSansIdentite() ? null : moi();
+    const processus = valeursCochees(fields.processus);
     fields.processus.disabled = !modifiable;
+    // Déjà cochée, elle reste décochable même si le processus vient de changer.
     fields.tous_services.disabled = !modifiable || !(proprietaireSansIdentite()
-      || pilote(auteur, state.processus.map(row => row.id)));
+      || fields.tous_services.checked || pilote(auteur, processus));
     fields.visibilite.disabled = !modifiable || fields.tous_services.checked;
+    const retenues = casesRetenues(auteur, valeursCochees(fields.visibilite), processus);
+    for (const [groupe, retenue, motif] of [
+      [fields.visibilite, retenues.service, "Votre service : sans lui, vous ne verriez plus l’action."],
+      [fields.processus, retenues.processus, "Gardez au moins un de vos processus : sans lui, vous ne verriez plus l’action."]
+    ]) {
+      for (const input of groupe.cases || []) {
+        input.disabled = retenue !== null && Number(input.value) === retenue;
+        input.parentLabel.title = input.disabled ? motif : "";
+      }
+    }
+    elements.editPerimetreVerrou.hidden = modifiable;
   }
 
   function normalize(value) {
@@ -3530,11 +3569,6 @@
     records.forEach(record => addOption(select, record.id, record.label));
   }
 
-  function fillMultiSelect(select, records) {
-    select.replaceChildren();
-    records.forEach(record => addOption(select, record.id, record.label));
-  }
-
   // Les etiquettes se choisissent a la frappe : un multi-select au Ctrl-clic
   // n'etait pas utilisable. Meme controle a bulles que les documents du MCT.
   // Les archivées restent dans la source pour nommer leurs bulles, sans être
@@ -3776,8 +3810,8 @@
     fillReferenceSelect(fields.avancement, state.statuses);
     fillReferenceSelect(fields.charge, state.charges);
     fillReferenceSelect(fields.instance_pilotage, state.steeringBodies);
-    fillMultiSelect(fields.visibilite, state.services);
-    fillMultiSelect(fields.processus, state.processus);
+    selectionnerReferences(fields.visibilite, state.services, valeursCochees(fields.visibilite));
+    selectionnerReferences(fields.processus, state.processus, valeursCochees(fields.processus));
   }
 
   function identityStorageKey(apiBaseUrl) {
@@ -5433,15 +5467,27 @@
 
   // Une référence désactivée depuis l'enregistrement ne figure plus dans la
   // liste : on la rajoute, sinon l'enregistrement la supprimerait sans le dire.
-  function selectionnerReferences(select, liste, ids) {
-    fillMultiSelect(select, liste);
-    for (const id of ids) {
-      if (![...select.options].some(option => option.value === String(id))) {
-        addOption(select, id, `${referenceLabel(id) || `Référence #${id}`} — inactif`);
-      }
-    }
-    const selection = new Set(ids.map(String));
-    for (const option of select.options) option.selected = selection.has(option.value);
+  // Des cases dans un <fieldset> : un <select multiple> verrouillé se grise à
+  // peine, et demandait Ctrl pour choisir plusieurs valeurs.
+  function selectionnerReferences(groupe, liste, ids) {
+    const selection = new Set(ids.map(Number));
+    const connues = new Set(liste.map(record => Number(record.id)));
+    const lignes = [...liste, ...[...selection].filter(id => !connues.has(id))
+      .map(id => ({ id, label: `${referenceLabel(id) || `Référence #${id}`} — inactif` }))];
+    groupe.replaceChildren();
+    groupe.cases = lignes.map(record => {
+      const label = make("label", "case-perimetre");
+      const input = make("input");
+      input.type = "checkbox";
+      input.value = String(record.id);
+      input.checked = selection.has(Number(record.id));
+      input.parentLabel = label;
+      input.addEventListener("change", () => verrouillerPerimetre(true));
+      label.appendChild(input);
+      label.appendChild(make("span", "", record.label));
+      groupe.appendChild(label);
+      return input;
+    });
   }
 
   function openActionCreator() {
@@ -5459,13 +5505,13 @@
     const fields = elements.editForm.elements;
     // Départ sur son propre service : ouvrir à tous est un choix, pas un oubli.
     fields.tous_services.checked = false;
-    verrouillerPerimetre(true);
     selectionnerReferences(fields.visibilite, state.services, [Number(moi()?.Service)].filter(Boolean));
     // Valeur de départ : les processus de l'agent, sans quoi les droits
     // d'accès refuseraient la création (2026-12-21) ; R3 s'il n'est pas identifié.
     const siens = refListIds(state.agents.get(state.currentAgentId)?.Processus);
     selectionnerReferences(fields.processus, state.processus,
       siens.length ? siens : state.processus.filter(row => row.label === "R3").map(row => row.id));
+    verrouillerPerimetre(true);
     setPickerSelection(fields.etiquettes, elements.editEtiquettesTokens, []);
     setResponsibleSelection(null);
     setMctSelection(fields.mct, elements.editMctTokens, []);
@@ -5726,14 +5772,13 @@
       Etiquettes: ["L", ...etiquettesEditeur(pickerValues(fields.etiquettes, "Étiquettes"))],
       Elements_du_MCT_concerne: mctRefList(fields.mct),
       Parties_interessees: agentRefList(fields.parties_interessees),
-      // Vide = aucune restriction, convention retenue a l'import des plans.
       // Verrouillés (canEditPerimetre) : les envoyer, même inchangés, ferait
       // refuser tout l'enregistrement.
       ...(!fields.processus.disabled ? {
         Tous_services: Boolean(fields.tous_services.checked),
         Visibilite: ["L", ...(fields.tous_services.checked ? []
-          : [...fields.visibilite.selectedOptions].map(option => Number(option.value)))],
-        Processus: ["L", ...[...fields.processus.selectedOptions].map(option => Number(option.value))]
+          : valeursCochees(fields.visibilite))],
+        Processus: ["L", ...valeursCochees(fields.processus)]
       } : {})
     };
   }
@@ -6088,7 +6133,15 @@
     () => appliquerModeProchaine(elements.editForm.elements));
   elements.editForm.elements.avancement.addEventListener("change", synchroniserCaseTerminee);
   elements.editForm.elements.terminee.addEventListener("change", terminerParLaCase);
-  elements.editForm.elements.tous_services.addEventListener("change", () => verrouillerPerimetre(true));
+  elements.editForm.elements.tous_services.addEventListener("change", () => {
+    // Retour à une liste de services : on repart du sien s'il n'y est pas.
+    const { tous_services: tous, visibilite } = elements.editForm.elements;
+    if (!tous.checked && !proprietaireSansIdentite()) {
+      const sien = visibilite.cases.find(input => Number(input.value) === Number(moi()?.Service));
+      if (sien) sien.checked = true;
+    }
+    verrouillerPerimetre(true);
+  });
   elements.addResource.addEventListener("click", () => addResourceEditorRow());
   elements.cancelEdit.addEventListener("click", fermerEdition);
   elements.addSubactionRow.addEventListener("click", () => ajouterLigneSousAction().champs.description.focus());
