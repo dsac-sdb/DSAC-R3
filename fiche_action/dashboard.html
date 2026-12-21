@@ -1651,6 +1651,7 @@
   .edit-titre-row > input[type="text"] { flex: 1 1 auto; min-width: 0; }
   .case-tous-services { display: flex; gap: 7px; align-items: center; font-size: 13px; }
   .case-tous-services input { width: auto; min-height: 0; margin: 0; }
+  .case-tous-services:has(input:disabled) { opacity: .5; cursor: not-allowed; }
   .check-terminee { position: relative; flex: 0 0 auto; width: 22px; height: 22px; cursor: pointer; }
   .action-header .check-terminee input,
   .edit-field .check-terminee input { position: absolute; inset: 0; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: inherit; }
@@ -2664,11 +2665,18 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     return state.agents.get(Number(globalThis.R3AppShell?.agentId)) || null;
   }
 
+  // Un propriétaire n'est limité par rien, sauf s'il agit en tant qu'un agent :
+  // la page montre alors les droits de cet agent, pas les siens.
+  function proprietaireSansIdentite() {
+    const shell = globalThis.R3AppShell;
+    return Boolean(shell?.capabilities?.realOwner && !shell.agentId);
+  }
+
   // Miroir des règles d'accès. « Tous les services » : l'action est celle du
   // processus entier, ses rédacteurs sont ceux des services pilotes.
   function canEditPerimetre(action) {
     if (!canManageActions()) return false;
-    return Boolean(globalThis.R3AppShell.capabilities.realOwner || !action.Tous_services
+    return Boolean(proprietaireSansIdentite() || !action.Tous_services
       || pilote(moi(), refListIds(action.Processus)));
   }
 
@@ -2715,7 +2723,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     const fields = elements.editForm.elements;
     const auteur = moi();
     fields.processus.disabled = !modifiable;
-    fields.tous_services.disabled = !modifiable || !(globalThis.R3AppShell?.capabilities?.realOwner
+    fields.tous_services.disabled = !modifiable || !(proprietaireSansIdentite()
       || pilote(auteur, state.processus.map(row => row.id)));
     fields.visibilite.disabled = !modifiable || fields.tous_services.checked;
   }
@@ -5740,12 +5748,11 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   function refusDeLEnregistrement(update, avant) {
     const change = champ => !avant || (champ in update && comparable(champ, avant[champ]) !== comparable(champ, update[champ]));
     if (!["Visibilite", "Tous_services", "Processus", "Responsable"].some(change)) return "";
-    const shell = globalThis.R3AppShell;
     return refusPerimetre({
       tousServices: Boolean(update.Tous_services ?? avant?.Tous_services),
       visibilite: refListIds(update.Visibilite ?? avant?.Visibilite).map(Number),
       processus: refListIds(update.Processus ?? avant?.Processus).map(Number),
-      auteur: shell?.capabilities?.realOwner || !("Processus" in update) ? null : moi(),
+      auteur: proprietaireSansIdentite() || !("Processus" in update) ? null : moi(),
       responsable: state.agents.get(Number(update.Responsable))
     });
   }
@@ -6066,6 +6073,12 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   elements.identityFilter.addEventListener("change", () => {
     state.currentAgentId = Number(elements.identityFilter.value) || null;
     rememberIdentityId(state.currentAgentId);
+    // Les droits affichés viennent du socle, qui ne lit l'identité qu'au
+    // chargement : sans rechargement, ceux de l'agent précédent resteraient.
+    if ((storedIdentityId() || null) === state.currentAgentId) {
+      window.location.reload();
+      return;
+    }
     syncIdentityFilters();
     remplirFiltreProcessus();
     renderDashboard();
