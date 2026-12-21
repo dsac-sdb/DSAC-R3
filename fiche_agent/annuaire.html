@@ -3579,12 +3579,13 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
     initializePhotoEditor(agent || { id: 0 });
     // Le snapshot est vide : cocher après le remplissage fait bien partir Actif.
     if (!agent) editorControls.get("Actif").control.checked = true;
-    // Le document est celui du processus R3 : c'est la valeur de départ d'une
-    // fiche créée, comme pour une action. Le snapshot vide la fait partir.
+    // Départ sur les processus de qui crée la fiche, comme pour une action. Le
+    // snapshot vide les fait partir.
     if (!agent) {
-      const r3 = referencesFor("Processus").find(row => row.label === "R3");
+      const moi = state.agents.find(row => Number(row.id) === Number(globalThis.R3AppShell?.agentId));
+      const siens = new Set(refListIds(moi?.Processus).map(String));
       [...editorControls.get("Processus").control.options]
-        .forEach(option => { option.selected = option.value === String(r3?.value); });
+        .forEach(option => { option.selected = siens.has(option.value); });
     }
     syncTrainerFields();
     editorControls.get("Formateur_Evaluateur").control.addEventListener("change", syncTrainerFields);

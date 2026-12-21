@@ -1453,9 +1453,9 @@
 
 (() => {
   // Page 🧰 Outils : chaque outil est une section de la page. Le premier génère
-  // R3-REF-L3-ext, « Documentation relative à la sécurité pour les aérodromes
-  // français », depuis les documents externes en vigueur du MCT et le tableau
-  // des révisions (Editions_documents).
+  // R3-REF-L3-ext depuis les documents externes en vigueur du MCT et le tableau
+  // des révisions (Editions_documents). Titre, directions, coordonnées et
+  // libellés viennent de Grist : seul le code du document est ici.
   //
   // Le document s'ouvre dans un nouvel onglet et s'imprime en PDF par le
   // navigateur : ni bibliothèque PDF, ni serveur. Un nouvel onglet plutôt que
@@ -1463,13 +1463,7 @@
   // l'impression) dans le cadre du widget.
 
   const L3 = Object.freeze({
-    code: "R3-REF-L3-ext",
-    titre: "Documentation relative à la sécurité pour les aérodromes français",
-    titreGarde: "DOCUMENTATION RELATIVE A LA SECURITE POUR LES AERODROMES FRANÇAIS",
-    // Codes Referentiels (Catégorie d'organisme) -> colonnes du tableau.
-    regimes: [["CUE", "Certifié UE"], ["CFR", "Certifié FR"], ["HUE", "Exemptés"], ["HOM", "Homologués"], ["HEL", "Hélistations"]],
-    // Le document affiche le créateur sous son nom d'usage.
-    createurs: { "DSAC-R3": "DSAC", MTO: "Météo France" }
+    code: "R3-REF-L3-ext"
   });
 
   // Libellés de l'éditeur du MCT : l'historique écrit à la validation se lit
@@ -1511,6 +1505,25 @@
 
   function echapper(valeur) {
     return String(valeur ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+
+  // Texte placé dans un `content: "…"` : guillemet, retour à la ligne ou
+  // chevron sortiraient de la chaîne, voire de la feuille de style.
+  function echapperCss(valeur) {
+    return String(valeur ?? "").replace(/["\\<>\r\n]/g, c => `\\${c.charCodeAt(0).toString(16)} `);
+  }
+
+  // Colonnes de régime : celles qui ont un libellé externe, dans l'ordre du
+  // référentiel.
+  function regimesDiffuses(referentiels) {
+    return [...referentiels.values()]
+      .filter(r => r.Domaine === "Catégorie d'organisme" && r.Actif && r.Libelle_externe)
+      .sort((a, b) => Number(a.Ordre) - Number(b.Ordre))
+      .map(r => [r.Code, r.Libelle_externe]);
+  }
+
+  function texteDiffuse(referentiels, code) {
+    return [...referentiels.values()].find(r => r.Domaine === "Document diffusé" && r.Code === code)?.Libelle || "";
   }
 
   // Colonne Date de Grist : minuit UTC.
@@ -1557,7 +1570,7 @@
           lien: doc.Lien || "",
           edition: edition && edition !== "-" ? edition : "",
           date: dateFr(remplace ? surcharge.date : doc.Date_de_publication_de_la_derniere_version),
-          createur: L3.createurs[createur] || createur,
+          createur: referentiels.get(Number(doc.Createur_du_document))?.Libelle_externe || createur,
           regimes: new Set(liste(doc.Regime_de_certification).map(code)),
           precisions: doc.Precisions_sur_le_perimetre || ""
         };
@@ -1639,9 +1652,10 @@
   // Feuille d'impression : du papier, hors du mode sombre — les couleurs y sont
   // donc fixes. Le pied « Page X sur Y » repose sur les marges de page CSS
   // (Chrome, Edge) ; Firefox imprime le document sans ce pied.
-  function documentHtml({ lignes, revisions, edition, lienMeteor, logos }) {
-    const pied = `${L3.titre} | ${L3.code} | Page " counter(page) " sur " counter(pages) "`;
-    const regimes = L3.regimes;
+  function documentHtml({ lignes, revisions, edition, titre, referentiels, lienMeteor, logos }) {
+    const pied = `${echapperCss(titre)} | ${L3.code} | Page " counter(page) " sur " counter(pages) "`;
+    const regimes = regimesDiffuses(referentiels);
+    const directions = texteDiffuse(referentiels, "DIRECTIONS").split("\n").map(echapper).join("<br>");
     const entete = `<tr><th>Code</th><th>Titre</th><th>Édition</th><th>Créateur</th>${
       regimes.map(([, libelle]) => `<th>${echapper(libelle)}</th>`).join("")}<th>Précisions sur le périmètre d'applicabilité</th></tr>`;
     const corps = lignes.map(l => `<tr><td class="code">${echapper(l.code)}</td><td>${
@@ -1657,7 +1671,7 @@
   @page { size: A4 landscape; margin: 14mm 14mm 16mm;
     @bottom-right { content: "${pied}"; font: 8pt Arial, Helvetica, sans-serif; } }
   @page :first { @bottom-right { content: none; }
-    @bottom-left { content: "50 rue Henry Farman 75720 Paris CEDEX 15 – Tél. : +33 (0)1 58 09 43 21 – Mél : dsac-rex-aer-bf@aviation-civile.gouv.fr"; font: 8pt Arial, Helvetica, sans-serif; } }
+    @bottom-left { content: "${echapperCss(texteDiffuse(referentiels, "COORDONNEES"))}"; font: 8pt Arial, Helvetica, sans-serif; } }
   * { box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   body { margin: 0; color: #000; background: #fff; font: 9pt Arial, Helvetica, sans-serif; }
   a { color: #3a4a8c; }
@@ -1696,9 +1710,9 @@
 <span>Dans la fenêtre d’impression, choisissez « Enregistrer au format PDF » (ou Ctrl+P si le bouton ne répond pas).</span></div>
 <section class="garde">
   <div class="logos"><img class="ministere" src="${echapper(logos.ministere)}" alt="Ministère des Transports"><img class="dsac" src="${echapper(logos.dsac)}" alt="DGAC – DSAC"></div>
-  <div class="directions">Direction générale de l’aviation civile<br>Direction de la sécurité de l’aviation civile<br>Direction technique aéroports et navigation aérienne<br>Pôle aéroports</div>
+  <div class="directions">${directions}</div>
   <p class="reference">Réf. : ${echapper(L3.code)}</p>
-  <h1>${echapper(L3.titreGarde)}</h1>
+  <h1>${echapper(String(titre || "").toLocaleUpperCase("fr-FR"))}</h1>
   ${lienMeteor ? `<p class="lien">La version à jour de ce document est disponible sur <a href="${echapper(lienMeteor)}">${echapper(lienMeteor)}</a></p>` : ""}
 </section>
 <section class="revisions">
@@ -1814,6 +1828,8 @@
       lignes: lignesDocuments(state.documents, state.referentiels, surcharge),
       revisions,
       edition: brouillon ? `${edition} (projet)` : edition,
+      titre: fiche.Titre,
+      referentiels: state.referentiels,
       lienMeteor: fiche.Lien,
       logos: logos()
     }));
