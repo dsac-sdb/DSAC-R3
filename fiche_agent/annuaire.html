@@ -3642,20 +3642,17 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
     return ["BulkAddRecord", "Agents_historique", lignes.map(() => null), colonnes];
   }
 
-  // Réservé à la création : Grist peut recharger l'iframe sitôt une écriture
-  // sur Agents appliquée (constaté le 2026-08-29, la table alimente les règles
-  // d'accès), et ce second appel meurt alors sans trace. Une modification passe
-  // donc par le lot atomique de submitEditor ; seule la création garde ce
-  // deux-temps, faute de Row ID avant l'AddRecord.
-  async function tracer(agentId, avant, apres) {
-    const action = actionHistorique(lignesHistorique(agentId, avant, apres));
-    if (!action) return "";
-    try {
-      await grist.docApi.applyUserActions([action]);
-      return "";
-    } catch (error) {
-      return ` (historique non enregistré : ${error?.message || error})`;
-    }
+  // Un seul lot : la fiche, sa trace, et les deux lignes qui font reconnaître
+  // l'agent par les pages. -1 désigne la fiche du lot, qui n'a pas encore de Row
+  // ID. En plusieurs appels, le rechargement de l'iframe perdrait la suite
+  // (constaté le 2026-08-29).
+  function lotCreation(update) {
+    return [
+      ["AddRecord", "Agents", -1, update],
+      actionHistorique(lignesHistorique(-1, null, update)),
+      ["AddRecord", "Contexte_utilisateur", null, { Agent: -1 }],
+      ["AddRecord", "Notifications_preferences", null, { Agent: -1 }]
+    ];
   }
 
   async function submitEditor(event) {
@@ -3695,7 +3692,7 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
       }
       elements.saveEdit.textContent = "Enregistrement…";
       if (creating) {
-        const result = await grist.docApi.applyUserActions([["AddRecord", "Agents", null, update]]);
+        const result = await grist.docApi.applyUserActions(lotCreation(update));
         const returned = result?.retValues?.[0];
         savedId = Number(typeof returned === "object" ? returned?.id : returned);
         if (!Number.isFinite(savedId)) throw new Error("Grist n’a pas renvoyé le Row ID de la ligne créée.");
@@ -3709,10 +3706,9 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
         if (histo) lot.push(histo);
         await grist.docApi.applyUserActions(lot);
       }
-      const trace = creating ? await tracer(savedId, null, update) : "";
       fermerEdition();
       await loadData();
-      setNotice((creating ? `Agent #${savedId} créé.` : `Agent #${savedId} mis à jour.`) + trace);
+      setNotice(creating ? `Agent #${savedId} créé. Il reste à partager le document avec lui.` : `Agent #${savedId} mis à jour.`);
     } catch (error) {
       setNotice(`${creating ? "Création" : "Modification"} impossible : ${error?.message || error}`, true);
     } finally {
