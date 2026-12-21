@@ -2118,9 +2118,8 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
     if (!caps.gestionAnnuaire) return false;
     if (caps.annuaireTousServices) return true;
     const moi = state.agents.find(row => Number(row.id) === Number(shell?.agentId));
-    // Même périmètre que les règles d'accès : entité et précision (DSR, BM…).
-    return Boolean(moi?.Service) && Number(moi.Service) === Number(agent?.Service)
-      && String(moi.Precision_service || "") === String(agent?.Precision_service || "");
+    // Même périmètre que les règles d'accès : toute l'entité, précision ignorée.
+    return Boolean(moi?.Service) && Number(moi.Service) === Number(agent?.Service);
   }
 
   // « DSAC-N/DSR » : l'entité du référentiel, puis la précision libre.
@@ -3322,7 +3321,7 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
     { key: "Actif", label: "Agent actif", type: "bool", verrou: "habilitant" },
     { key: "Fonction", label: "Fonction", type: "text", span: 2 },
     { key: "Service", label: "Service", type: "ref", options: () => referencesFor("Service"), emptyLabel: "— Aucun service —", verrou: "rattachement" },
-    { key: "Precision_service", label: "Précision du service (site, unité)", type: "text", verrou: "rattachement" },
+    { key: "Precision_service", label: "Précision du service (site, unité)", type: "text" },
     { key: "Processus", label: "Processus", type: "reflist", options: () => referencesFor("Processus"), verrou: "rattachement" },
     { key: "Licence", label: "Licence", type: "ref", options: () => referencesFor("Licence"), emptyLabel: "— Aucune licence —", span: 2 },
     { key: "Encadrement", label: "Encadrement", type: "reflist", options: () => referencesFor("Encadrement"), verrou: "habilitant" },
