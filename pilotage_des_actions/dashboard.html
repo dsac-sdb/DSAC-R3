@@ -3321,9 +3321,10 @@
   }
 
   // Processus proposés : ceux de la fiche annuaire de l'agent (2026-12-21) ;
-  // tous tant que l'agent n'est pas identifié.
+  // tous s'il coche « Tous processus » ou n'est pas identifié.
   function remplirFiltreProcessus() {
-    const miens = new Set(refListIds(state.agents.get(state.currentAgentId)?.Processus).map(String));
+    const agent = state.agents.get(state.currentAgentId);
+    const miens = new Set(agent?.Tous_processus ? [] : refListIds(agent?.Processus).map(String));
     fillCheckboxFilter(
       elements.processusFilter,
       elements.processusFilterSummary,

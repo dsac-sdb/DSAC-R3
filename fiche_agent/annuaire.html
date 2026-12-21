@@ -2687,6 +2687,12 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
         entry.control.reportValidity();
         throw new Error(`${entry.field.label} est obligatoire.`);
       }
+      if (entry.field.max && Array.isArray(value) && value.length - 1 > entry.field.max) {
+        const message = `${entry.field.label} : ${entry.field.max} au plus. ${entry.field.maxAide || ""}`.trim();
+        entry.control.setCustomValidity(message);
+        entry.control.reportValidity();
+        throw new Error(message);
+      }
       if (JSON.stringify(value) !== snapshot.get(key)) update[key] = value;
     }
     return update;
@@ -3200,7 +3206,7 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
     elements.detailGroups.appendChild(infoGroup("Affectation", [
       ["Courriel", linkValueNode(validScalar(agent.Email) ? `mailto:${agent.Email}` : null, agent.Email)],
       ["Service", textValueNode(serviceLabel(agent))],
-      ["Processus", chipValues(refLabels(agent.Processus))],
+      ["Processus", chipValues(agent.Tous_processus ? ["Tous processus"] : refLabels(agent.Processus))],
       ["Fonction", textValueNode(agent.Fonction)],
       ["Encadrement", chipValues(refLabels(agent.Encadrement))],
       ["Statut", make("span", "", isActive(agent) ? "Actif" : "Inactif")]
@@ -3322,7 +3328,11 @@ globalThis.R3ModeFiche = { retour: "🤝 R3-GEN-L2 • Annuaire R3" };
     { key: "Fonction", label: "Fonction", type: "text", span: 2 },
     { key: "Service", label: "Service", type: "ref", options: () => referencesFor("Service"), emptyLabel: "— Aucun service —", verrou: "rattachement" },
     { key: "Precision_service", label: "Précision du service (site, unité)", type: "text" },
-    { key: "Processus", label: "Processus", type: "reflist", options: () => referencesFor("Processus"), verrou: "rattachement" },
+    // Trois au plus : les règles d'accès n'en comparent pas davantage
+    // (PROCESSUS_AGENT, migrate-access-rules.js). Au-delà : « Tous processus ».
+    { key: "Processus", label: "Processus", type: "reflist", options: () => referencesFor("Processus"), verrou: "rattachement",
+      max: 3, maxAide: "Pour un agent qui doit connaître tous les processus, cochez « Tous processus »." },
+    { key: "Tous_processus", label: "Tous processus", type: "bool", verrou: "rattachement" },
     { key: "Licence", label: "Licence", type: "ref", options: () => referencesFor("Licence"), emptyLabel: "— Aucune licence —", span: 2 },
     { key: "Encadrement", label: "Encadrement", type: "reflist", options: () => referencesFor("Encadrement"), verrou: "habilitant" },
     { key: "Membres_d_un_reseau", label: "Réseaux", type: "reflist", options: () => referencesFor("Réseau") },
