@@ -2370,9 +2370,21 @@ globalThis.R3ModeFiche = { retour: "📬 • Consulter les suggestions" };
 
 
   // Une seule colonne décrit le cycle de vie : « Nouveau » au dépôt, puis la
-  // suite décidée. Les statuts ci-dessous sont ceux qui restent à traiter.
-  const OPEN_STATUSES = new Set(["nouveau", "en cours", "brouillon"]);
-  const DROPPED_STATUSES = new Set(["sans suite", "doublon"]);
+  // suite décidée. Les noms viennent des choix de la colonne ; Grist n'y attache
+  // ni phase ni couleur de charte, d'où cette table, que `controle-grist.js`
+  // compare au document. Un statut absent d'ici reste affiché comme à traiter.
+  const STATUTS = {
+    nouveau: { couleur: "var(--r3-status-orange)" },
+    "en cours": { couleur: "var(--r3-status-yellow)" },
+    bloquee: { couleur: "var(--r3-status-red)" },
+    terminee: { couleur: "var(--r3-status-green)", close: true },
+    doublon: { couleur: "var(--r3-status-grey)", close: true, sansSuite: true },
+    "non suivie": { couleur: "var(--r3-status-grey)", close: true, sansSuite: true }
+  };
+
+  function statutDe(suggestion) {
+    return STATUTS[normalize(suggestion.statut)] || {};
+  }
 
   // Les listes de choix vivent dans widgetOptions : les relire évite de figer
   // dans le widget des valeurs que Grist peut faire évoluer.
@@ -2423,13 +2435,7 @@ globalThis.R3ModeFiche = { retour: "📬 • Consulter les suggestions" };
   }
 
   function statusColor(suggestion) {
-    const statut = normalize(suggestion.statut);
-    if (statut === "termine") return "var(--r3-status-green)";
-    if (DROPPED_STATUSES.has(statut)) return "var(--r3-status-grey)";
-    if (statut === "bloque") return "var(--r3-status-red)";
-    if (statut === "en cours") return "var(--r3-status-yellow)";
-    if (statut === "nouveau") return "var(--r3-status-orange)";
-    return "var(--r3-status-blue)";
+    return statutDe(suggestion).couleur || "var(--r3-status-blue)";
   }
 
   function attachmentIds(suggestion) {
@@ -2480,8 +2486,7 @@ globalThis.R3ModeFiche = { retour: "📬 • Consulter les suggestions" };
     const link = elements.linkFilter.value;
 
     const visibles = state.suggestions.filter(suggestion => {
-      const statut = normalize(suggestion.statut);
-      if (status === "open" && !OPEN_STATUSES.has(statut)) return false;
+      if (status === "open" && statutDe(suggestion).close) return false;
       if (!new Set(["open", "all"]).has(status) && suggestion.statut !== status) return false;
       if (object && !rawTokens(suggestion.objet).includes(object)) return false;
       if (author && String(validScalar(suggestion.author) || "") !== author) return false;
@@ -2515,7 +2520,7 @@ globalThis.R3ModeFiche = { retour: "📬 • Consulter les suggestions" };
 
   function trierSuggestions(suggestions, cle) {
     const tri = TRIS_SUGGESTIONS[cle] || TRIS_SUGGESTIONS.recente;
-    const traitee = s => Number(!OPEN_STATUSES.has(normalize(s.statut)));
+    const traitee = s => Number(Boolean(statutDe(s).close));
     return [...suggestions].sort((a, b) => traitee(a) - traitee(b)
       || tri(a, b) || parDate(-Number(a.date || 0), -Number(b.date || 0)) || collator.compare(title(a), title(b)));
   }
@@ -2574,8 +2579,8 @@ globalThis.R3ModeFiche = { retour: "📬 • Consulter les suggestions" };
     const count = predicate => suggestions.filter(predicate).length.toLocaleString("fr-FR");
     elements.total.textContent = suggestions.length.toLocaleString("fr-FR");
     elements.running.textContent = count(s => normalize(s.statut) === "en cours");
-    elements.fresh.textContent = count(s => new Set(["nouveau", "brouillon"]).has(normalize(s.statut)));
-    elements.dropped.textContent = count(s => DROPPED_STATUSES.has(normalize(s.statut)));
+    elements.fresh.textContent = count(s => normalize(s.statut) === "nouveau");
+    elements.dropped.textContent = count(s => statutDe(s).sansSuite);
   }
 
   function renderFilterOptions() {
