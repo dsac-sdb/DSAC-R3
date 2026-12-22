@@ -569,6 +569,16 @@
   body.r3-shell-ready .filters-panel > .search-box { flex: 3 1 260px; min-width: 0; }
   body.r3-shell-ready .filters-panel > :is(.filter-field, .plus-de-filtres) { flex: 1 1 120px; min-width: 0; }
   body.r3-shell-ready .filters-panel > .icon-button { flex: 0 0 auto; }
+  /* Filtres actifs : seule zone teintée du panneau, elle n'apparaît que si la
+     liste s'écarte de son affichage d'origine. */
+  .filters-panel > .filtres-actifs { display: flex; flex: 1 0 100%; grid-column: 1 / -1; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; padding: 6px 10px; border: 1px solid var(--r3-accent); border-radius: 2px; background: var(--r3-accent-soft); color: var(--r3-text); font-size: 12px; }
+  .filters-panel > .filtres-actifs[hidden] { display: none; }
+  .filtres-actifs strong { margin-right: 4px; }
+  .filtres-actifs button { max-width: 100%; overflow: hidden; padding: 3px 8px; border: 1px solid var(--r3-border-strong); border-radius: 2px; background: var(--r3-surface); color: var(--r3-text); font: inherit; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .filtres-actifs button:hover { background: var(--r3-surface-hover); }
+  .filtres-actifs .filtre-effacer { border-color: transparent; background: transparent; color: var(--r3-primary); font-weight: 700; text-decoration: underline; }
+  .filtres-aide { display: grid; gap: 8px; justify-items: center; }
+  .filtres-aide:not(:empty) { margin-top: 12px; }
   body.r3-shell-ready .workspace { margin-top: 12px; }
   @media (min-width: 781px) {
     body.r3-shell-ready .workspace:not([data-mode="fiche"]) { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); }
@@ -759,7 +769,7 @@
     </label>
 
     <details class="plus-de-filtres">
-      <summary>Plus de filtres</summary>
+      <summary id="plus-de-filtres-titre">Plus de filtres</summary>
       <div class="plus-de-filtres-corps">
     <label class="filter-field">
       <span>Responsable</span>
@@ -812,6 +822,7 @@
 
     <small id="identity-warning" class="identity-warning" role="status" hidden></small>
 
+    <div id="filtres-actifs" class="filtres-actifs" role="group" aria-label="Filtres actifs" hidden></div>
   </section>
 
   <div id="notice" class="notice" role="status" aria-live="polite">Chargement du portefeuille…</div>
@@ -848,7 +859,7 @@
         </label>
       </div>
       <div id="action-list" class="action-list"></div>
-      <div id="empty-actions" class="empty-state" hidden>Aucune action ne correspond aux filtres.</div>
+      <div id="empty-actions" class="empty-state" hidden>Aucune action ne correspond aux filtres.<div id="filtres-aide" class="filtres-aide"></div></div>
     </aside>
 
     <section id="detail-column" class="detail-column" aria-live="polite">
@@ -995,7 +1006,8 @@
               placeholder="Ajouter une personne de l’annuaire…" />
             <div id="edit-parties-interessees-suggestions" class="autocomplete-menu" role="listbox" hidden></div>
           </div>
-          <small>Chaque personne sélectionnée apparaît dans une bulle ; vous pouvez ensuite en ajouter une autre.</small>
+          <small id="edit-parties-alerte" class="champ-alerte" role="status" hidden></small>
+          <small>Seules les personnes qui voient l’action sont proposées : leur service et un de leurs processus doivent y figurer.</small>
         </div>        <div class="edit-field">
           <label for="edit-mct">Éléments du MCT concernés</label>
           <div class="autocomplete token-input">
@@ -1675,6 +1687,8 @@
   .autocomplete { position: relative; }
   .autocomplete-menu { position: absolute; z-index: 15; top: calc(100% + 4px); right: 0; left: 0; max-height: 210px; overflow: auto; padding: 5px; border: 1px solid var(--r3-border-strong); border-radius: 8px; background: var(--r3-surface); box-shadow: 0 8px 24px rgba(20, 36, 58, .18); }
   .autocomplete-option { display: grid; width: 100%; gap: 2px; padding: 8px 10px; border: 0; border-radius: 5px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+  .autocomplete-note { display: block; padding: 8px 10px; color: var(--muted); font-size: 11px; white-space: normal; }
+  .edit-field .champ-alerte { padding: 6px 8px; border: 1px solid var(--r3-accent); border-radius: 2px; background: var(--r3-accent-soft); color: var(--r3-text); font-size: 12px; }
   .autocomplete-option:hover,
   .autocomplete-option.active { background: var(--blue-soft); color: var(--blue); }
   .autocomplete-option strong { color: inherit; font-size: 11px; }
@@ -2067,6 +2081,76 @@
     };
   }
 
+  // Filtres qui écartent la liste de son affichage d'origine. Un filtre décrit
+  // son champ et sa valeur d'origine (`defaut`, vide sinon), ou, pour une liste
+  // de cases, le résumé à remettre à `vide`.
+  function filtresActifs(filtres) {
+    return filtres.map(filtre => {
+      const { champ, defaut = "", vide } = filtre;
+      if (vide) {
+        const coches = (champ.filterInputs || []).filter(input => input.checked);
+        return coches.length ? { ...filtre, valeur: coches.map(input => input.filterLabel).join(", ") } : null;
+      }
+      if (champ.type === "checkbox") return champ.checked ? { ...filtre, valeur: "" } : null;
+      const brut = String(champ.value || "").trim();
+      if (brut === defaut) return null;
+      const option = [...(champ.options || [])].find(candidate => candidate.value === champ.value);
+      return { ...filtre, valeur: option?.textContent || brut };
+    }).filter(Boolean);
+  }
+
+  function leverFiltre({ champ, resume, defaut = "", vide }) {
+    if (vide) {
+      for (const input of champ.filterInputs || []) input.checked = false;
+      resume.textContent = vide;
+    } else if (champ.type === "checkbox") champ.checked = false;
+    else champ.value = defaut;
+  }
+
+  // Bandeau des filtres actifs, au bas du panneau de filtres : les choix sont
+  // gardés d'une visite à l'autre, et un filtre oublié se lit comme une donnée
+  // absente. `caches` : fiches closes ou inactives qui répondraient à une
+  // recherche restée sans résultat.
+  function afficherBandeauFiltres({ filtres, affiches, total, noms, appliquer, effacer, caches }) {
+    const zone = document.getElementById("filtres-actifs");
+    const aide = document.getElementById("filtres-aide");
+    if (!zone || !aide) return;
+    const bouton = (classe, texte, action) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = classe;
+      el.textContent = texte;
+      el.addEventListener("click", () => {
+        action();
+        // Le bouton cliqué vient d'être remplacé : sans cela le clavier repart
+        // du haut de la page.
+        (zone.querySelector("button") || document.getElementById("search-input"))?.focus();
+      });
+      return el;
+    };
+    const actifs = filtresActifs(filtres);
+    zone.hidden = !actifs.length;
+    const compte = document.createElement("strong");
+    compte.textContent = `${affiches.toLocaleString("fr-FR")} ${noms[affiches > 1 ? 1 : 0]} sur ${total.toLocaleString("fr-FR")}`;
+    zone.replaceChildren(...(actifs.length ? [
+      compte,
+      ...actifs.map(filtre => {
+        const texte = filtre.valeur ? `${filtre.libelle} : ${filtre.valeur}` : filtre.libelle;
+        const puce = bouton("filtre-puce", `${texte} ✕`, () => { leverFiltre(filtre); appliquer(); });
+        puce.setAttribute("aria-label", `Retirer le filtre ${texte}`);
+        puce.title = texte;
+        return puce;
+      }),
+      bouton("filtre-effacer", "Tout effacer", effacer)
+    ] : []));
+    aide.replaceChildren(...(affiches || !actifs.length ? [] : [
+      ...(caches?.nombre ? [bouton("button button-secondary",
+        `${caches.nombre.toLocaleString("fr-FR")} résultat${caches.nombre > 1 ? "s" : ""} parmi ${caches.libelle} — afficher`,
+        caches.montrer)] : []),
+      bouton("button button-secondary", "Effacer les filtres", effacer)
+    ]));
+  }
+
   // Comparaison de dates (ou d'epochs) : les valeurs absentes en dernier.
   function parDate(gauche, droite) {
     const a = gauche == null || gauche === "" ? NaN : Number(gauche);
@@ -2186,6 +2270,9 @@
     clocheModele,
     memoriserChoix,
     filtresMemorises,
+    filtresActifs,
+    leverFiltre,
+    afficherBandeauFiltres,
     parDate,
     appliquerModeFiche,
     poserLienRetour,
@@ -2515,7 +2602,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   "use strict";
 
   const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl,
-    memoriserChoix, filtresMemorises, parDate,
+    memoriserChoix, filtresMemorises, filtresActifs, afficherBandeauFiltres, parDate,
     appliquerModeFiche, poserLienRetour, historiquePour, renderHistorique } = globalThis.R3GristViews;
 
   // La page fiche est la cible des permaliens : elle n'a qu'un contrat, afficher
@@ -2558,6 +2645,8 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     resetFilters: document.getElementById("reset-filters"),
     agentsList: document.getElementById("dashboard-agents"),
     refresh: document.getElementById("refresh-button"),
+    plusDeFiltresTitre: document.getElementById("plus-de-filtres-titre"),
+    editPartiesAlerte: document.getElementById("edit-parties-alerte"),
     portfolioCount: document.getElementById("portfolio-count"),
     actionList: document.getElementById("action-list"),
     emptyActions: document.getElementById("empty-actions"),
@@ -2705,6 +2794,45 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     };
   }
 
+  // Être partie intéressée n'ouvre pas l'action : la lecture ne dépend que du
+  // service et des processus, et les notifications suivent la lecture. `null` :
+  // périmètre pas encore choisi, rien à dire.
+  function horsPerimetre(agents, perimetre) {
+    if (!perimetre) return [];
+    return agents.filter(agent => {
+      const vue = verraitAction(agent, perimetre);
+      return !vue.service || !vue.processus;
+    });
+  }
+
+  function perimetreSaisi() {
+    const fields = elements.editForm.elements;
+    const perimetre = {
+      tousServices: Boolean(fields.tous_services.checked),
+      visibilite: valeursCochees(fields.visibilite),
+      processus: valeursCochees(fields.processus)
+    };
+    return perimetre.processus.length && (perimetre.tousServices || perimetre.visibilite.length) ? perimetre : null;
+  }
+
+  function nomEtService(agent) {
+    return [nomAgent(agent), referenceLabel(agent.Service)].filter(Boolean).join(", ");
+  }
+
+  // Avertit sans bloquer : la visibilité a pu être réduite après coup, et le
+  // responsable, lui, ne peut pas l'élargir.
+  function signalerPartiesHorsPerimetre() {
+    const parties = [...agentSelection(elements.editParties)].map(id => state.agents.get(Number(id))).filter(Boolean);
+    const exclues = horsPerimetre(parties, perimetreSaisi());
+    elements.editPartiesAlerte.hidden = !exclues.length;
+    const plusieurs = exclues.length > 1;
+    elements.editPartiesAlerte.textContent = exclues.length
+      ? `⚠️ ${exclues.map(nomEtService).join(" ; ")} : ne ${plusieurs ? "verront" : "verra"} pas l’action et n’en `
+        + `${plusieurs ? "seront pas prévenus. Leur service et un de leurs" : "sera pas prévenu. Son service et un de ses"} `
+        + "processus doivent figurer sur l’action."
+      : "";
+  }
+
   // Refus avant écriture : une visibilité est choisie, et ni l'auteur du
   // changement ni le responsable ne perdent l'action de vue. `auteur` absent :
   // propriétaire, que rien ne limite.
@@ -2765,6 +2893,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       }
     }
     elements.editPerimetreVerrou.hidden = modifiable;
+    signalerPartiesHorsPerimetre();
   }
 
   function normalize(value) {
@@ -3364,7 +3493,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     return deadline >= start && deadline <= horizon;
   }
 
-  function filteredActions() {
+  function filteredActions(status = elements.statusFilter.value) {
     if (MODE_FICHE) return state.actions;
     let clauses = [];
     try {
@@ -3378,7 +3507,6 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       elements.search.setAttribute("aria-invalid", "true");
       return [];
     }
-    const status = elements.statusFilter.value;
     const priority = elements.priorityFilter.value;
     const owner = normalize(elements.ownerFilter.value);
     const deadline = elements.deadlineFilter.value;
@@ -3507,6 +3635,38 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   function resetFilters() {
     initialiserFiltresParDefaut();
     renderDashboard();
+  }
+
+  const FILTRES_BANDEAU = [
+    { libelle: "Recherche", champ: elements.search },
+    { libelle: "Avancement", champ: elements.statusFilter, defaut: DEFAULT_STATUS_FILTER },
+    { libelle: "Priorité", champ: elements.priorityFilter },
+    { libelle: "Échéance", champ: elements.deadlineFilter },
+    { libelle: "Mes actions", champ: elements.myActionsFilter },
+    { libelle: "Responsable", champ: elements.ownerFilter, replie: true },
+    { libelle: "Visibilité", champ: elements.visibilityFilter, replie: true },
+    ...[["Étiquettes", "etiquettes"], ["Instance", "instances"], ["Processus", "processus"]].map(([libelle, cle]) => {
+      const [liste, resume, vide] = FILTRES_CASES[cle];
+      return { libelle, champ: elements[liste], resume: elements[resume], vide, replie: true };
+    })
+  ];
+
+  function renderBandeauFiltres(actions) {
+    if (MODE_FICHE) return;
+    const parDefaut = elements.statusFilter.value === DEFAULT_STATUS_FILTER;
+    const appliquer = () => { filtresGardes.sauver(); renderDashboard(); };
+    afficherBandeauFiltres({
+      filtres: FILTRES_BANDEAU, affiches: actions.length, noms: ["action", "actions"],
+      total: parDefaut ? state.actions.filter(action => !isClosed(action)).length : state.actions.length,
+      appliquer, effacer: () => { resetFilters(); filtresGardes.sauver(); },
+      caches: actions.length || !parDefaut ? null : {
+        nombre: filteredActions("all").length, libelle: "les actions closes",
+        montrer: () => { elements.statusFilter.value = "all"; appliquer(); }
+      }
+    });
+    // Repliés, ces filtres agissent sans se voir : leur nombre reste affiché.
+    const replies = filtresActifs(FILTRES_BANDEAU.filter(filtre => filtre.replie)).length;
+    elements.plusDeFiltresTitre.textContent = replies ? `Plus de filtres (${replies})` : "Plus de filtres";
   }
 
   // Grist rejoue onRecord a chaque ecriture sur la ligne courante, pas seulement
@@ -4904,6 +5064,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   function renderDashboard() {
     const actions = filteredActions();
     renderMetrics(actions);
+    renderBandeauFiltres(actions);
     if (!actions.some(action => action.id === state.selectedActionId)) {
       // Sur la page fiche, se rabattre sur la première action afficherait une
       // fiche que personne n'a demandée : mieux vaut l'état vide.
@@ -5038,6 +5199,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       token.appendChild(remove);
       container.appendChild(token);
     }
+    signalerPartiesHorsPerimetre();
   }
 
   function setAgentSelection(input, container, ids) {
@@ -5130,13 +5292,20 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
 
     function render() {
       const used = agentSelection(input);
-      matches = agentCandidates(input.value)
-        .filter(agent => !used.has(Number(agent.id)))
-        .slice(0, 10);
+      const candidats = agentCandidates(input.value).filter(agent => !used.has(Number(agent.id)));
+      const exclus = new Set(horsPerimetre(candidats, perimetreSaisi()));
+      matches = candidats.filter(agent => !exclus.has(agent)).slice(0, 10);
       activeIndex = matches.length ? 0 : -1;
       menu.replaceChildren(...matches.map(agent => agentOption(agent, choose)));
-      menu.hidden = !matches.length;
-      input.setAttribute("aria-expanded", matches.length ? "true" : "false");
+      // Un collègue écarté sans un mot passerait pour absent de l'annuaire.
+      const signaler = Boolean(input.value.trim()) && exclus.size > 0;
+      if (signaler) {
+        const noms = [...exclus].slice(0, 3).map(nomEtService).join(" ; ");
+        menu.appendChild(make("small", "autocomplete-note",
+          `Ne ${exclus.size > 1 ? "voient" : "voit"} pas l’action : ${noms}${exclus.size > 3 ? ` et ${exclus.size - 3} autres` : ""}`));
+      }
+      menu.hidden = !matches.length && !signaler;
+      input.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
       syncAutocompleteActive(menu, activeIndex);
     }
 
