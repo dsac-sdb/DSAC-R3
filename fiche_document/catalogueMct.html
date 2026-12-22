@@ -2303,8 +2303,15 @@ globalThis.R3ModeFiche = { retour: "📚 R3-GEN-L1 • Documents du MCT" };
     return container;
   }
 
-  function linkValueNode(href, label) {
-    if (!validScalar(href)) return emptyValueNode();
+  // Grist stocke le lien tel quel : un « javascript: » s'exécuterait au clic.
+  function lienWeb(valeur) {
+    const texte = String(valeur ?? "").trim();
+    return /^https?:\/\//i.test(texte) ? texte : null;
+  }
+
+  function linkValueNode(valeur, label) {
+    const href = lienWeb(valeur);
+    if (!href) return textValueNode(valeur);
     const link = make("a", "value-link", label || href);
     link.href = href;
     link.target = "_blank";
@@ -2919,9 +2926,10 @@ globalThis.R3ModeFiche = { retour: "📚 R3-GEN-L1 • Documents du MCT" };
     controls.appendChild(badges);
     const actions = make("div", "panel-heading-actions");
     actions.appendChild(copyRecordLinkButton(doc.id));
-    if (validScalar(doc.Lien)) {
+    const lien = lienWeb(doc.Lien);
+    if (lien) {
       const open = make("a", "button button-secondary", "Ouvrir le document");
-      open.href = doc.Lien;
+      open.href = lien;
       open.target = "_blank";
       open.rel = "noreferrer";
       actions.appendChild(open);

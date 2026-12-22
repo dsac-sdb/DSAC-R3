@@ -1507,6 +1507,12 @@
     return String(valeur ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   }
 
+  // Grist stocke le lien tel quel : un « javascript: » s'exécuterait au clic.
+  function lienWeb(valeur) {
+    const texte = String(valeur ?? "").trim();
+    return /^https?:\/\//i.test(texte) ? texte : null;
+  }
+
   // Texte placé dans un `content: "…"` : guillemet, retour à la ligne ou
   // chevron sortiraient de la chaîne, voire de la feuille de style.
   function echapperCss(valeur) {
@@ -1659,7 +1665,7 @@
     const entete = `<tr><th>Code</th><th>Titre</th><th>Édition</th><th>Créateur</th>${
       regimes.map(([, libelle]) => `<th>${echapper(libelle)}</th>`).join("")}<th>Précisions sur le périmètre d'applicabilité</th></tr>`;
     const corps = lignes.map(l => `<tr><td class="code">${echapper(l.code)}</td><td>${
-      l.lien ? `<a href="${echapper(l.lien)}">${echapper(l.titre)}</a>` : echapper(l.titre)}</td><td>${
+      lienWeb(l.lien) ? `<a href="${echapper(lienWeb(l.lien))}">${echapper(l.titre)}</a>` : echapper(l.titre)}</td><td>${
       l.edition ? `${echapper(l.edition)}<br>` : ""}${echapper(l.date)}</td><td>${echapper(l.createur)}</td>${
       regimes.map(([code]) => `<td class="x">${l.regimes.has(code) ? "X" : ""}</td>`).join("")}<td>${echapper(l.precisions)}</td></tr>`).join("");
     const historique = revisions.map(r => `<tr><td>${echapper(r.Edition)}</td><td>${echapper(dateFr(r.Date))}</td><td>${
@@ -1713,7 +1719,7 @@
   <div class="directions">${directions}</div>
   <p class="reference">Réf. : ${echapper(L3.code)}</p>
   <h1>${echapper(String(titre || "").toLocaleUpperCase("fr-FR"))}</h1>
-  ${lienMeteor ? `<p class="lien">La version à jour de ce document est disponible sur <a href="${echapper(lienMeteor)}">${echapper(lienMeteor)}</a></p>` : ""}
+  ${lienWeb(lienMeteor) ? `<p class="lien">La version à jour de ce document est disponible sur <a href="${echapper(lienWeb(lienMeteor))}">${echapper(lienMeteor)}</a></p>` : ""}
 </section>
 <section class="revisions">
   <h2>Révision du document</h2>

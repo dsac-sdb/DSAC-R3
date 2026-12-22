@@ -3959,9 +3959,10 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     for (const id of ids) {
       const item = state.mct.get(id);
       if (!item) continue;
-      if (item.Lien) {
+      const href = externalResourceUrl(item.Lien);
+      if (href) {
         const link = make("a", "value-chip value-link", item.Code || `Document #${id}`);
-        link.href = item.Lien;
+        link.href = href;
         link.target = "_blank";
         link.rel = "noreferrer";
         link.title = item.Titre || item.Code;
