@@ -3654,6 +3654,9 @@
     event.preventDefault();
     const creating = state.editingId === null;
     if (state.saving || !editorControls || (!creating && !state.editingId)) return;
+    // Une erreur posée au clic précédent survit à la correction du champ, et
+    // checkValidity bloquerait avant la relecture qui la réévalue.
+    for (const champ of elements.editForm.elements) champ.setCustomValidity("");
     if (!elements.editForm.checkValidity()) {
       elements.editForm.reportValidity();
       return;

@@ -2867,6 +2867,9 @@ globalThis.R3ModeFiche = { retour: "📬 • Consulter les suggestions" };
   async function submitSuggestion(event) {
     event.preventDefault();
     if (state.saving || !createControls) return;
+    // Une erreur posée au clic précédent survit à la correction du champ, et
+    // checkValidity bloquerait avant la relecture qui la réévalue.
+    for (const champ of elements.createForm.elements) champ.setCustomValidity("");
     if (!elements.createForm.checkValidity()) {
       elements.createForm.reportValidity();
       return;

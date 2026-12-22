@@ -5807,6 +5807,9 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     const creating = state.editingId === null && state.creatingAction;
     if (state.saving || (!creating && state.editingId === null)) return;
     const fields = elements.editForm.elements;
+    // Une erreur posée au clic précédent survit à la correction du champ, et
+    // checkValidity bloquerait avant la relecture qui la réévalue.
+    for (const champ of elements.editForm.elements) champ.setCustomValidity("");
     // Soumis depuis la case de la fiche, le formulaire est masqué : une fiche à
     // corriger l'ouvre, sinon l'erreur ne se verrait nulle part.
     if (!elements.editForm.checkValidity() || !validateEditorDates(fields)) {
