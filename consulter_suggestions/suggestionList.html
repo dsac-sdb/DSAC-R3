@@ -1817,10 +1817,13 @@
     link.href = row.Permalien || "#";
     link.target = "_top";
     // La lecture est enregistrée avant de quitter l'iframe : naviguer tout de
-    // suite annulerait la requête.
+    // suite annulerait la requête. Vers un nouvel onglet (Ctrl, Cmd, Maj), la
+    // page reste ouverte : le navigateur suit le lien lui-même.
     link.addEventListener("click", event => {
-      event.preventDefault();
+      const nouvelOnglet = event.ctrlKey || event.metaKey || event.shiftKey;
+      if (!nouvelOnglet) event.preventDefault();
       const marquage = row.Statut === "Non lue" ? setBellStatus(row, "Lue") : Promise.resolve();
+      if (nouvelOnglet) { marquage.catch(() => {}); return; }
       marquage.catch(() => {}).then(() => { window.top.location.href = link.href; });
     });
     item.appendChild(link);
@@ -2836,7 +2839,7 @@
     meta.appendChild(make("span", "", action.Prochaine_echeance ? `Échéance ${formatDate(action.Prochaine_echeance)}` : "Sans échéance"));
     if (action.Priorite) meta.appendChild(make("span", "", action.Priorite));
     card.appendChild(meta);
-    if (validScalar(action.Description)) card.appendChild(make("p", "subaction-description", action.Description));
+    if (validScalar(action.Description)) card.appendChild(make("p", "subaction-description", action.Description.replace(/\*\*([^*\n]+)\*\*/g, "$1")));
     elements.linkedList.appendChild(card);
   }
 

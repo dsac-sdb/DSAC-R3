@@ -1442,10 +1442,13 @@
     link.href = row.Permalien || "#";
     link.target = "_top";
     // La lecture est enregistrée avant de quitter l'iframe : naviguer tout de
-    // suite annulerait la requête.
+    // suite annulerait la requête. Vers un nouvel onglet (Ctrl, Cmd, Maj), la
+    // page reste ouverte : le navigateur suit le lien lui-même.
     link.addEventListener("click", event => {
-      event.preventDefault();
+      const nouvelOnglet = event.ctrlKey || event.metaKey || event.shiftKey;
+      if (!nouvelOnglet) event.preventDefault();
       const marquage = row.Statut === "Non lue" ? setBellStatus(row, "Lue") : Promise.resolve();
+      if (nouvelOnglet) { marquage.catch(() => {}); return; }
       marquage.catch(() => {}).then(() => { window.top.location.href = link.href; });
     });
     item.appendChild(link);
@@ -1773,8 +1776,13 @@
   }
 
   // Ouvrir enregistre la lecture avant de quitter l'iframe : naviguer tout de
-  // suite annulerait la requête en cours.
+  // suite annulerait la requête en cours. Vers un nouvel onglet (Ctrl, Cmd, Maj),
+  // la page reste ouverte : le navigateur suit le lien lui-même.
   function ouvrir(row, event) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) {
+      if (row.Statut === "Non lue") changerStatut(row, "Lue");
+      return;
+    }
     event.preventDefault();
     const cible = event.currentTarget.href;
     const marquage = row.Statut === "Non lue"

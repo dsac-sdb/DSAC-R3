@@ -777,6 +777,11 @@
     </label>
 
     <label class="filter-field">
+      <span>Partie intéressée</span>
+      <input id="party-filter" type="text" list="dashboard-agents" placeholder="Toutes" autocomplete="off" />
+    </label>
+
+    <label class="filter-field">
       <span>Visibilité</span>
       <select id="visibility-filter">
         <option value="">Toutes les visibilités</option>
@@ -947,10 +952,14 @@
 
         <div class="fiche-corps">
           <div class="fiche-principale">
-            <label class="edit-field">
-              <span>Description</span>
-              <textarea name="description" rows="5"></textarea>
-            </label>
+            <div class="edit-field">
+              <div class="description-outils">
+                <label for="edit-description">Description</label>
+                <button id="description-gras" type="button" title="Gras (Ctrl+B)" aria-label="Gras">G</button>
+                <button id="description-puces" type="button" title="Liste à puces" aria-label="Liste à puces">• Liste</button>
+              </div>
+              <textarea id="edit-description" name="description" rows="7"></textarea>
+            </div>
         <details class="edit-field resource-editor edit-volet" open>
           <summary class="resource-editor-heading">
             <div>
@@ -1612,12 +1621,12 @@
     font-size: 8px;
   }
   .agent-single-input > input { transition: padding-left .12s ease; }
-  .agent-single-input.has-selection > input { padding-left: 45px; }
+  #edit-responsable-autocomplete.has-selection > input { padding-left: 38px; }
   .agent-selected-avatar {
     position: absolute;
     z-index: 1;
-    top: 7px;
-    left: 9px;
+    top: 3px;
+    left: 5px;
   }
   .agent-selected-avatar .agent-avatar {
     width: 27px;
@@ -1769,7 +1778,13 @@
   .agent-chip .agent-avatar { width: 20px; height: 20px; flex-basis: 20px; font-size: 8px; }
   .agent-chip > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #description-block { margin: 0; padding: 12px 16px; border-left: 3px solid var(--blue); }
-  .description-block p { font-size: 13px; }
+  .description-block :is(p, ul) { font-size: 13px; }
+  .description-block ul { margin: 4px 0; padding-left: 20px; color: var(--r3-text); line-height: 1.55; }
+  .description-outils { display: flex; align-items: center; gap: 6px; }
+  .description-outils label { margin-right: auto; color: var(--r3-text); font-size: 11px; font-weight: 700; }
+  #description-gras { font-weight: 800; }
+  .description-outils button { min-height: 28px; padding: 2px 10px; border: 1px solid var(--r3-border-strong); border-radius: 4px; background: var(--r3-surface); color: var(--blue); font-size: 12px; cursor: pointer; }
+  .description-outils button:hover { background: var(--blue-soft); }
 
   .fiche-volet > summary { display: flex; align-items: center; gap: 8px; padding: 10px 14px; list-style: none; cursor: pointer; }
   .fiche-volet > summary::-webkit-details-marker { display: none; }
@@ -1795,11 +1810,21 @@
   .subaction-row.statut-abandonne .pill-status { background: var(--r3-status-grey); color: var(--r3-primary-text); }
   .subaction-row.statut-abandonne .pill-status::before { content: "⊘"; }
 
-  .subaction-table { width: 100%; border-collapse: collapse; }
+  .subaction-table { width: calc(100% - 24px); table-layout: fixed; border-collapse: collapse; }
+  .subaction-table th:nth-child(2) { width: 27%; }
+  .subaction-table th:nth-child(3) { width: 126px; }
+  .subaction-table th:nth-child(4) { width: 86px; }
+  .subaction-table th:nth-child(5) { width: 28px; }
   .subaction-table th { padding: 4px 6px; color: var(--muted); font-size: 11px; font-weight: 600; text-align: left; }
   .subaction-table td { padding: 3px 6px 3px 0; vertical-align: middle; }
-  .subaction-table td:first-child { width: 42%; }
-  .subaction-table td:last-child { width: 1%; }
+  .subaction-table .resource-remove { min-height: 30px; padding: 2px 8px; }
+  .subaction-table td:last-child { padding-right: 0; }
+  .subaction-table .autocomplete-menu { right: auto; min-width: 250px; }
+  /* La place manque : le nom suffit, sans pastille. */
+  .subaction-table .agent-selected-avatar { display: none; }
+  .subaction-table .agent-single-input.has-selection > input { padding-left: 7px; }
+  .subaction-table :is(input, select) { font-size: 13px; }
+  .subaction-table input[type="date"] { padding-right: 3px; }
   .subaction-table :is(input, select) { width: 100%; min-height: 30px; padding: 4px 7px; border: 1px solid var(--r3-border-strong); background: var(--r3-surface); }
 
   .inline-editor { overflow: visible; }
@@ -2473,10 +2498,13 @@
     link.href = row.Permalien || "#";
     link.target = "_top";
     // La lecture est enregistrée avant de quitter l'iframe : naviguer tout de
-    // suite annulerait la requête.
+    // suite annulerait la requête. Vers un nouvel onglet (Ctrl, Cmd, Maj), la
+    // page reste ouverte : le navigateur suit le lien lui-même.
     link.addEventListener("click", event => {
-      event.preventDefault();
+      const nouvelOnglet = event.ctrlKey || event.metaKey || event.shiftKey;
+      if (!nouvelOnglet) event.preventDefault();
       const marquage = row.Statut === "Non lue" ? setBellStatus(row, "Lue") : Promise.resolve();
+      if (nouvelOnglet) { marquage.catch(() => {}); return; }
       marquage.catch(() => {}).then(() => { window.top.location.href = link.href; });
     });
     item.appendChild(link);
@@ -2622,6 +2650,7 @@
     statusFilter: document.getElementById("status-filter"),
     priorityFilter: document.getElementById("priority-filter"),
     ownerFilter: document.getElementById("owner-filter"),
+    partyFilter: document.getElementById("party-filter"),
     deadlineFilter: document.getElementById("deadline-filter"),
     myActionsFilter: document.getElementById("my-actions-filter"),
     visibilityFilter: document.getElementById("visibility-filter"),
@@ -2648,6 +2677,8 @@
     actionHeader: document.getElementById("action-header"),
     actionGroups: document.getElementById("action-groups"),
     description: document.getElementById("description-block"),
+    descriptionGras: document.getElementById("description-gras"),
+    descriptionPuces: document.getElementById("description-puces"),
     subactionCount: document.getElementById("subaction-count"),
     subactionSummary: document.getElementById("subaction-summary"),
     subactionProgress: document.getElementById("subaction-progress"),
@@ -3504,6 +3535,7 @@
     }
     const priority = elements.priorityFilter.value;
     const owner = normalize(elements.ownerFilter.value);
+    const party = normalize(elements.partyFilter.value);
     const deadline = elements.deadlineFilter.value;
     const onlyMine = elements.myActionsFilter.checked;
     const visibility = elements.visibilityFilter.value;
@@ -3517,6 +3549,7 @@
       if (!new Set(["active", "all"]).has(status) && String(action.Avancement) !== status) return false;
       if (priority && action.Priorite !== priority) return false;
       if (owner && !normalize(agentLabel(action.Responsable)).includes(owner)) return false;
+      if (party && !refListIds(action.Parties_interessees).some(id => normalize(agentLabel(id)).includes(party))) return false;
       if (!actionMatchesDeadline(action, deadline)) return false;
       if (onlyMine && !actionConcernsAgent(action, state.currentAgentId)) return false;
       const visibleServices = new Set(refListIds(action.Visibilite).map(String));
@@ -3584,6 +3617,7 @@
     elements.statusFilter.value = "all";
     elements.priorityFilter.value = "";
     elements.ownerFilter.value = "";
+    elements.partyFilter.value = "";
     elements.deadlineFilter.value = "";
     elements.myActionsFilter.checked = false;
     elements.visibilityFilter.value = "";
@@ -3599,7 +3633,8 @@
   };
   const filtresGardes = filtresMemorises("r3-filtres:actions", {
     statut: elements.statusFilter, priorite: elements.priorityFilter, echeance: elements.deadlineFilter,
-    visibilite: elements.visibilityFilter, responsable: elements.ownerFilter, mes: elements.myActionsFilter
+    visibilite: elements.visibilityFilter, responsable: elements.ownerFilter, partie: elements.partyFilter,
+    mes: elements.myActionsFilter
   }, Object.fromEntries(Object.entries(FILTRES_CASES).map(([cle, [liste]]) => [cle, elements[liste]])));
 
   function restaurerFiltres() {
@@ -3639,6 +3674,7 @@
     { libelle: "Échéance", champ: elements.deadlineFilter },
     { libelle: "Mes actions", champ: elements.myActionsFilter },
     { libelle: "Responsable", champ: elements.ownerFilter, replie: true },
+    { libelle: "Partie intéressée", champ: elements.partyFilter, replie: true },
     { libelle: "Visibilité", champ: elements.visibilityFilter, replie: true },
     ...[["Étiquettes", "etiquettes"], ["Instance", "instances"], ["Processus", "processus"]].map(([libelle, cle]) => {
       const [liste, resume, vide] = FILTRES_CASES[cle];
@@ -4629,10 +4665,108 @@
     ].forEach(([label, node]) => addInfoRow(groupsContainer, label, node));
     descriptionContainer.replaceChildren();
     descriptionContainer.appendChild(make("h3", "", "Description"));
-    descriptionContainer.appendChild(make("p", "", validScalar(action.Description) || "Aucune description renseignée."));
+    noeudsDescription(validScalar(action.Description) || "Aucune description renseignée.")
+      .forEach(noeud => descriptionContainer.appendChild(noeud));
     const pieces = refListIds(action.Pieces_jointes).filter(id => state.actionResources.has(id));
     elements.resourceCount.textContent = pieces.length.toLocaleString("fr-FR");
     elements.resourceList.replaceChildren(resourceValueNode(action));
+  }
+
+  // --- Description mise en forme ------------------------------------------
+  // ponytail: gras et puces à un niveau, écrits en Markdown dans le champ texte.
+  // Le reste s'affiche tel quel : les descriptions reprises de Planner gardent
+  // leurs retours à la ligne. Prendre un éditeur riche s'il faut davantage.
+  const PUCE = /^\s*[-•·]\s+/;
+
+  function blocsDescription(texte) {
+    const blocs = [];
+    for (const ligne of String(texte ?? "").split(/\r?\n/)) {
+      const type = PUCE.test(ligne) ? "ul" : "p";
+      if (blocs.at(-1)?.type !== type) blocs.push({ type, lignes: [] });
+      blocs.at(-1).lignes.push(type === "ul" ? ligne.replace(PUCE, "") : ligne);
+    }
+    return blocs
+      .map(bloc => bloc.type === "ul" ? bloc : { type: "p", lignes: [bloc.lignes.join("\n").replace(/^\n+|\s+$/g, "")] })
+      .filter(bloc => bloc.type === "ul" || bloc.lignes[0]);
+  }
+
+  // Des nœuds, jamais de innerHTML : le texte vient d'une table modifiable.
+  function remplirGras(noeud, texte) {
+    texte.split(/\*\*([^*\n]+)\*\*/).forEach((part, index) => {
+      if (part) noeud.appendChild(make(index % 2 ? "strong" : "span", "", part));
+    });
+    return noeud;
+  }
+
+  function noeudsDescription(texte) {
+    return blocsDescription(texte).map(({ type, lignes }) => {
+      if (type === "p") return remplirGras(make("p"), lignes[0]);
+      const liste = make("ul");
+      lignes.forEach(ligne => liste.appendChild(remplirGras(make("li"), ligne)));
+      return liste;
+    });
+  }
+
+  // Les trois gestes de saisie rendent le nouveau texte et la sélection.
+  function basculerGras(texte, debut, fin) {
+    const choix = texte.slice(debut, fin);
+    if (texte.slice(debut - 2, debut) === "**" && texte.slice(fin, fin + 2) === "**") {
+      return { texte: texte.slice(0, debut - 2) + choix + texte.slice(fin + 2), debut: debut - 2, fin: fin - 2 };
+    }
+    // Le gras tient sur une ligne et se colle aux mots : une sélection de
+    // plusieurs lignes est mise en gras ligne à ligne, puce exclue.
+    if (!choix.trim()) return { texte: `${texte.slice(0, debut)}****${texte.slice(fin)}`, debut: debut + 2, fin: debut + 2 };
+    const gras = choix.split("\n")
+      .map(ligne => ligne.replace(/^(\s*(?:[-•·]\s+)?)(.*?)(\s*)$/, (_, avant, mot, apres) => mot ? `${avant}**${mot}**${apres}` : ligne))
+      .join("\n");
+    const seul = !choix.includes("\n") && choix === choix.trim() && !PUCE.test(choix);
+    return {
+      texte: texte.slice(0, debut) + gras + texte.slice(fin),
+      debut: seul ? debut + 2 : debut, fin: debut + gras.length - (seul ? 2 : 0)
+    };
+  }
+
+  function basculerPuces(texte, debut, fin) {
+    const depart = texte.lastIndexOf("\n", debut - 1) + 1;
+    const suite = texte.indexOf("\n", fin);
+    const arrivee = suite === -1 ? texte.length : suite;
+    const lignes = texte.slice(depart, arrivee).split("\n");
+    const pleines = lignes.filter(ligne => ligne.trim());
+    const retirer = pleines.length > 0 && pleines.every(ligne => PUCE.test(ligne));
+    const bloc = lignes.map(ligne => retirer ? ligne.replace(PUCE, "")
+      : (ligne.trim() || lignes.length === 1) && !PUCE.test(ligne) ? `- ${ligne}` : ligne).join("\n");
+    const bout = depart + bloc.length;
+    return { texte: texte.slice(0, depart) + bloc + texte.slice(arrivee), debut: lignes.length > 1 ? depart : bout, fin: bout };
+  }
+
+  // Entrée dans une liste : la puce suit ; sur une puce vide, la liste s'arrête.
+  function entreeDansListe(texte, position) {
+    const depart = texte.lastIndexOf("\n", position - 1) + 1;
+    const ligne = texte.slice(depart, position);
+    const puce = /^\s*[-•·] +/.exec(ligne)?.[0];
+    if (!puce) return null;
+    const vide = ligne === puce && !texte.slice(position).split("\n")[0].trim();
+    const avant = vide ? texte.slice(0, depart) : `${texte.slice(0, position)}\n${puce}`;
+    return { texte: avant + texte.slice(position), debut: avant.length, fin: avant.length };
+  }
+
+  function preparerEditeurDescription(champ) {
+    const appliquer = geste => {
+      const resultat = geste(champ.value, champ.selectionStart, champ.selectionEnd);
+      if (!resultat) return false;
+      champ.value = resultat.texte;
+      champ.focus();
+      champ.setSelectionRange(resultat.debut, resultat.fin);
+      return true;
+    };
+    elements.descriptionGras.addEventListener("click", () => appliquer(basculerGras));
+    elements.descriptionPuces.addEventListener("click", () => appliquer(basculerPuces));
+    champ.addEventListener("keydown", event => {
+      const gras = (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "b";
+      const entree = event.key === "Enter" && !event.shiftKey && !event.isComposing && champ.selectionStart === champ.selectionEnd;
+      if (gras) { event.preventDefault(); appliquer(basculerGras); }
+      else if (entree && appliquer(entreeDansListe)) event.preventDefault();
+    });
   }
 
   // --- Sous-actions -------------------------------------------------------
@@ -4748,7 +4882,8 @@
       const agent = state.agents.get(Number(validScalar(sous.Responsable))) || null;
       const owner = make("span", "subaction-owner");
       if (agent) owner.appendChild(agentAvatar(agent, agent.Email));
-      owner.appendChild(make("span", "", agent?.Email || "Sans responsable"));
+      owner.appendChild(make("span", "", agent ? nomAgent(agent) : "Sans responsable"));
+      if (agent) owner.title = agent.Email;
       row.appendChild(owner);
       const echeance = make("span", "subaction-deadline",
         sous.Echeance ? `Échéance ${formatDate(sous.Echeance)}` : "Sans échéance");
@@ -4778,19 +4913,30 @@
     description.maxLength = 500;
     description.placeholder = "Ce qu’il y a à faire";
     description.value = validScalar(sous?.Description) || "";
-    // <datalist> natif des agents actifs, déjà rempli pour le filtre responsable.
     const responsable = cellule(make("input"), "Responsable de la sous-action");
     responsable.type = "text";
-    responsable.setAttribute("list", "dashboard-agents");
-    responsable.placeholder = "Courriel de l’annuaire";
-    responsable.value = agentLabel(validScalar(sous?.Responsable)) || "";
+    responsable.autocomplete = "off";
+    responsable.placeholder = "Rechercher un nom…";
+    const avatar = make("div", "agent-selected-avatar");
+    const menu = make("div", "autocomplete-menu");
+    menu.setAttribute("role", "listbox");
+    menu.hidden = true;
+    const enveloppe = make("div", "autocomplete agent-single-input");
+    row.children[1].replaceChildren(enveloppe);
+    [avatar, responsable, menu].forEach(noeud => enveloppe.appendChild(noeud));
+    setupResponsibleAutocomplete(responsable, menu, avatar, enveloppe);
+    // Une ligne neuve part sur le responsable de l'action, à réaffecter au besoin.
+    const porteur = agentSaisi(elements.editForm.elements.responsable);
+    setResponsibleSelection(sous ? validScalar(sous.Responsable) : porteur && activeAgent(porteur) ? porteur.id : null, responsable);
+    row.responsableInitial = responsable.value;
     const echeance = cellule(make("input"), "Échéance de la sous-action");
     echeance.type = "date";
     echeance.value = dateInputValue(sous?.Echeance);
     const statut = cellule(make("select"), "Statut de la sous-action");
     STATUTS_SOUS_ACTION.forEach(valeur => addOption(statut, valeur, valeur));
     statut.value = STATUTS_SOUS_ACTION.includes(sous?.Statut) ? sous.Statut : "Ouvert";
-    const retirer = cellule(make("button", "resource-remove", "Retirer"), "Retirer la sous-action");
+    const retirer = cellule(make("button", "resource-remove", "×"), "Retirer la sous-action");
+    retirer.title = "Retirer la sous-action";
     retirer.type = "button";
     retirer.addEventListener("click", () => row.remove());
     row.champs = { description, responsable, echeance, statut };
@@ -4798,12 +4944,19 @@
     return row;
   }
 
-  function agentParEmail(email) {
-    const cle = normalize(email);
-    return [...state.agents.values()].find(agent => normalize(agent.Email) === cle) || null;
+  // La personne désignée par un champ : celle choisie dans la liste, sinon celle
+  // dont le nom ou le courriel est tapé en entier. Deux homonymes : personne.
+  function agentSaisi(input) {
+    const texte = normalize(input.value.trim());
+    if (!texte) return null;
+    const designe = agent => [agent.Email, nomAgent(agent)].some(nom => normalize(nom) === texte);
+    const choisi = state.agents.get(Number(input.agentSelectedId));
+    if (choisi && designe(choisi)) return choisi;
+    const trouves = [...state.agents.values()].filter(agent => agent.Email && designe(agent));
+    return trouves.length === 1 ? trouves[0] : null;
   }
 
-  // Une ligne neuve laissée vide est ignorée ; une ligne existante vidée de sa
+  // Une ligne neuve laissée telle quelle est ignorée ; une ligne existante vidée de sa
   // description est refusée — on la retire par son bouton.
   function lireSousActionsEditeur() {
     const brouillons = [];
@@ -4815,17 +4968,17 @@
       const id = row.sousId;
       const texte = description.value.trim();
       const email = responsable.value.trim();
-      if (!id && !texte && !email && !echeance.value) continue;
+      if (!id && !texte && email === row.responsableInitial && !echeance.value) continue;
       if (!texte) {
         description.setCustomValidity("La description est obligatoire.");
         description.reportValidity();
         throw new Error("Chaque sous-action doit avoir une description.");
       }
-      const agent = email ? agentParEmail(email) : null;
+      const agent = agentSaisi(responsable);
       if (email && !agent) {
-        responsable.setCustomValidity("Choisissez une personne de l’annuaire.");
+        responsable.setCustomValidity("Choisissez une personne dans la liste proposée.");
         responsable.reportValidity();
-        throw new Error(`Sous-action « ${texte} » : « ${email} » n’est pas dans l’annuaire.`);
+        throw new Error(`Sous-action « ${texte} » : choisissez le responsable « ${email} » dans la liste proposée.`);
       }
       const brouillon = {
         Description: texte,
@@ -5087,16 +5240,14 @@
 
   function agentRef(input, label) {
     input.setCustomValidity("");
-    const value = input.value.trim();
-    if (!value) return null;
-    const id = Number(input.agentSelectedId);
-    const agent = state.agents.get(id);
-    if (!Number.isInteger(id) || id <= 0 || !agent || normalize(agent.Email) !== normalize(value)) {
+    if (!input.value.trim()) return null;
+    const agent = agentSaisi(input);
+    if (!agent) {
       input.setCustomValidity(`${label} : choisissez une personne proposée par l’autocomplétion.`);
       input.reportValidity();
       throw new Error(`${label} n’est pas reconnu dans la table Agents.`);
     }
-    return id;
+    return Number(agent.id);
   }
 
   function agentRefList(input) {
@@ -5125,6 +5276,7 @@
       .filter(agent => agent.Email && (activeAgent(agent) || included.has(Number(agent.id))))
       .filter(agent => !normalizedQuery || normalize([
         agent.Email,
+        nomAgent(agent),
         validScalar(agent.Fonction),
         referenceLabel(agent.Service)
       ].filter(Boolean).join(" ")).includes(normalizedQuery))
@@ -5140,7 +5292,8 @@
     button.setAttribute("role", "option");
     button.appendChild(agentAvatar(agent, agent.Email));
     const copy = make("span", "agent-option-copy");
-    copy.appendChild(make("strong", "", agent.Email));
+    copy.appendChild(make("strong", "", nomAgent(agent)));
+    button.title = agent.Email;
     copy.appendChild(make("small", "", [
       referenceLabel(agent.Service),
       validScalar(agent.Fonction),
@@ -5170,7 +5323,8 @@
     const id = Number(agentId);
     const agent = state.agents.get(id) || null;
     input.agentSelectedId = agent ? id : null;
-    input.value = agent?.Email || "";
+    input.value = agent ? nomAgent(agent) : "";
+    input.title = agent?.Email || "";
     input.setCustomValidity("");
     renderResponsibleSelection(input);
   }
@@ -5180,12 +5334,14 @@
     for (const id of agentSelection(input)) {
       const agent = state.agents.get(Number(id));
       const email = validScalar(agent?.Email) || `Agent #${id}`;
+      const nom = agent ? nomAgent(agent) : email;
       const token = make("span", "token-input-token agent-token");
+      token.title = email;
       token.appendChild(agentAvatar(agent, email));
-      token.appendChild(make("span", "", email));
+      token.appendChild(make("span", "", nom));
       const remove = make("button", "", "×");
       remove.type = "button";
-      remove.setAttribute("aria-label", `Retirer ${email}`);
+      remove.setAttribute("aria-label", `Retirer ${nom}`);
       remove.addEventListener("click", () => {
         agentSelection(input).delete(Number(id));
         renderAgentTokens(input, container);
@@ -5229,7 +5385,7 @@
     function render() {
       const selectedId = Number(input.agentSelectedId) || null;
       const selected = state.agents.get(selectedId);
-      const exactSelection = selected && normalize(selected.Email) === normalize(input.value);
+      const exactSelection = selected && agentSaisi(input) === selected;
       matches = agentCandidates(exactSelection ? "" : input.value, selectedId ? [selectedId] : []).slice(0, 10);
       activeIndex = matches.length ? 0 : -1;
       menu.replaceChildren(...matches.map(agent => agentOption(agent, choose)));
@@ -5245,10 +5401,19 @@
       render();
     });
     input.addEventListener("focus", render);
-    input.addEventListener("blur", () => window.setTimeout(() => {
-      menu.hidden = true;
-      input.setAttribute("aria-expanded", "false");
-    }, 120));
+    // Un nom tapé sans cliquer dans la liste faisait refuser l'enregistrement :
+    // s'il ne désigne qu'une personne, elle est retenue en quittant le champ.
+    input.addEventListener("blur", () => {
+      if (input.value.trim() && !input.agentSelectedId) {
+        const candidats = agentCandidates(input.value);
+        const agent = agentSaisi(input) || (candidats.length === 1 ? candidats[0] : null);
+        if (agent) setResponsibleSelection(agent.id, input);
+      }
+      window.setTimeout(() => {
+        menu.hidden = true;
+        input.setAttribute("aria-expanded", "false");
+      }, 120);
+    });
     input.addEventListener("keydown", event => {
       if (menu.hidden && event.key === "ArrowDown") render();
       if (menu.hidden) return;
@@ -6276,6 +6441,7 @@
 
   elements.search.addEventListener("input", scheduleRender);
   elements.ownerFilter.addEventListener("input", scheduleRender);
+  elements.partyFilter.addEventListener("input", scheduleRender);
   memoriserChoix(elements.sortSelect, "r3-tri:actions");
   elements.sortSelect.addEventListener("change", renderDashboard);
   elements.statusFilter.addEventListener("change", renderDashboard);
@@ -6299,6 +6465,7 @@
   elements.resetFilters.addEventListener("click", () => { resetFilters(); filtresGardes.sauver(); });
   elements.filtersPanel.addEventListener("change", filtresGardes.sauver);
   elements.ownerFilter.addEventListener("input", filtresGardes.sauver);
+  elements.partyFilter.addEventListener("input", filtresGardes.sauver);
   elements.refresh.addEventListener("click", loadData);
   elements.addAction.addEventListener("click", () => openActionCreator());
   elements.editForm.addEventListener("submit", submitEditor);
@@ -6322,6 +6489,7 @@
   setupSearchAutocomplete(ACTION_SEARCH_FIELDS);
   setupResponsibleAutocomplete(elements.editResponsable, elements.editResponsableSuggestions,
     elements.editResponsableAvatar, elements.editResponsableAutocomplete);
+  preparerEditeurDescription(elements.editForm.elements.description);
   setupMctAutocomplete(elements.editMct, elements.editMctSuggestions, elements.editMctTokens);
   setupTokenPicker(elements.editEtiquettes, elements.editEtiquettesSuggestions, elements.editEtiquettesTokens, tagSource);
   elements.editEtiquettes.pickerCreation = creationEtiquette;
