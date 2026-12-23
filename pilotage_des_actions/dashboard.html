@@ -957,6 +957,7 @@
                 <label for="edit-description">Description</label>
                 <button id="description-gras" type="button" title="Gras (Ctrl+B)" aria-label="Gras">G</button>
                 <button id="description-puces" type="button" title="Liste à puces" aria-label="Liste à puces">• Liste</button>
+                <button id="description-numeros" type="button" title="Liste numérotée" aria-label="Liste numérotée">1. Liste</button>
               </div>
               <textarea id="edit-description" name="description" rows="7"></textarea>
             </div>
@@ -1778,8 +1779,8 @@
   .agent-chip .agent-avatar { width: 20px; height: 20px; flex-basis: 20px; font-size: 8px; }
   .agent-chip > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #description-block { margin: 0; padding: 12px 16px; border-left: 3px solid var(--blue); }
-  .description-block :is(p, ul) { font-size: 13px; }
-  .description-block ul { margin: 4px 0; padding-left: 20px; color: var(--r3-text); line-height: 1.55; }
+  .description-block :is(p, ul, ol) { font-size: 13px; }
+  .description-block :is(ul, ol) { margin: 4px 0; padding-left: 20px; color: var(--r3-text); line-height: 1.55; }
   .description-outils { display: flex; align-items: center; gap: 6px; }
   .description-outils label { margin-right: auto; color: var(--r3-text); font-size: 11px; font-weight: 700; }
   #description-gras { font-weight: 800; }
@@ -2679,6 +2680,7 @@
     description: document.getElementById("description-block"),
     descriptionGras: document.getElementById("description-gras"),
     descriptionPuces: document.getElementById("description-puces"),
+    descriptionNumeros: document.getElementById("description-numeros"),
     subactionCount: document.getElementById("subaction-count"),
     subactionSummary: document.getElementById("subaction-summary"),
     subactionProgress: document.getElementById("subaction-progress"),
@@ -4673,21 +4675,26 @@
   }
 
   // --- Description mise en forme ------------------------------------------
-  // ponytail: gras et puces à un niveau, écrits en Markdown dans le champ texte.
+  // ponytail: gras et listes à un niveau, écrits en Markdown dans le champ texte.
   // Le reste s'affiche tel quel : les descriptions reprises de Planner gardent
   // leurs retours à la ligne. Prendre un éditeur riche s'il faut davantage.
   const PUCE = /^\s*[-•·]\s+/;
+  const NUMERO = /^\s*(\d{1,2})\.\s+/;
+  const MARQUE = /^\s*(?:[-•·]|\d{1,2}\.)\s+/;
 
   function blocsDescription(texte) {
     const blocs = [];
     for (const ligne of String(texte ?? "").split(/\r?\n/)) {
-      const type = PUCE.test(ligne) ? "ul" : "p";
-      if (blocs.at(-1)?.type !== type) blocs.push({ type, lignes: [] });
-      blocs.at(-1).lignes.push(type === "ul" ? ligne.replace(PUCE, "") : ligne);
+      const numero = NUMERO.exec(ligne)?.[1];
+      const type = numero ? "ol" : PUCE.test(ligne) ? "ul" : "p";
+      // Le premier numéro fait foi, la suite se compte : insérer ou retirer une
+      // ligne ne laisse ni doublon ni trou à l'affichage.
+      if (blocs.at(-1)?.type !== type) blocs.push({ type, lignes: [], ...(numero && { premier: Number(numero) }) });
+      blocs.at(-1).lignes.push(type === "p" ? ligne : ligne.replace(MARQUE, ""));
     }
     return blocs
-      .map(bloc => bloc.type === "ul" ? bloc : { type: "p", lignes: [bloc.lignes.join("\n").replace(/^\n+|\s+$/g, "")] })
-      .filter(bloc => bloc.type === "ul" || bloc.lignes[0]);
+      .map(bloc => bloc.type !== "p" ? bloc : { type: "p", lignes: [bloc.lignes.join("\n").replace(/^\n+|\s+$/g, "")] })
+      .filter(bloc => bloc.type !== "p" || bloc.lignes[0]);
   }
 
   // Des nœuds, jamais de innerHTML : le texte vient d'une table modifiable.
@@ -4699,54 +4706,61 @@
   }
 
   function noeudsDescription(texte) {
-    return blocsDescription(texte).map(({ type, lignes }) => {
+    return blocsDescription(texte).map(({ type, lignes, premier }) => {
       if (type === "p") return remplirGras(make("p"), lignes[0]);
-      const liste = make("ul");
+      const liste = make(type);
+      if (premier !== undefined) liste.start = premier;
       lignes.forEach(ligne => liste.appendChild(remplirGras(make("li"), ligne)));
       return liste;
     });
   }
 
-  // Les trois gestes de saisie rendent le nouveau texte et la sélection.
+  // Les gestes de saisie rendent le nouveau texte et la sélection.
   function basculerGras(texte, debut, fin) {
     const choix = texte.slice(debut, fin);
     if (texte.slice(debut - 2, debut) === "**" && texte.slice(fin, fin + 2) === "**") {
       return { texte: texte.slice(0, debut - 2) + choix + texte.slice(fin + 2), debut: debut - 2, fin: fin - 2 };
     }
     // Le gras tient sur une ligne et se colle aux mots : une sélection de
-    // plusieurs lignes est mise en gras ligne à ligne, puce exclue.
+    // plusieurs lignes est mise en gras ligne à ligne, puce ou numéro exclus.
     if (!choix.trim()) return { texte: `${texte.slice(0, debut)}****${texte.slice(fin)}`, debut: debut + 2, fin: debut + 2 };
     const gras = choix.split("\n")
-      .map(ligne => ligne.replace(/^(\s*(?:[-•·]\s+)?)(.*?)(\s*)$/, (_, avant, mot, apres) => mot ? `${avant}**${mot}**${apres}` : ligne))
+      .map(ligne => ligne.replace(/^(\s*(?:(?:[-•·]|\d{1,2}\.)\s+)?)(.*?)(\s*)$/, (_, avant, mot, apres) => mot ? `${avant}**${mot}**${apres}` : ligne))
       .join("\n");
-    const seul = !choix.includes("\n") && choix === choix.trim() && !PUCE.test(choix);
+    const seul = !choix.includes("\n") && choix === choix.trim() && !MARQUE.test(choix);
     return {
       texte: texte.slice(0, debut) + gras + texte.slice(fin),
       debut: seul ? debut + 2 : debut, fin: debut + gras.length - (seul ? 2 : 0)
     };
   }
 
-  function basculerPuces(texte, debut, fin) {
+  // Le même bouton pose et retire ; l'autre convertit la liste.
+  function basculerListe(texte, debut, fin, numerotee) {
+    const marque = numerotee ? NUMERO : PUCE;
     const depart = texte.lastIndexOf("\n", debut - 1) + 1;
     const suite = texte.indexOf("\n", fin);
     const arrivee = suite === -1 ? texte.length : suite;
     const lignes = texte.slice(depart, arrivee).split("\n");
     const pleines = lignes.filter(ligne => ligne.trim());
-    const retirer = pleines.length > 0 && pleines.every(ligne => PUCE.test(ligne));
-    const bloc = lignes.map(ligne => retirer ? ligne.replace(PUCE, "")
-      : (ligne.trim() || lignes.length === 1) && !PUCE.test(ligne) ? `- ${ligne}` : ligne).join("\n");
+    const retirer = pleines.length > 0 && pleines.every(ligne => marque.test(ligne));
+    let rang = 0;
+    const bloc = lignes.map(ligne => retirer ? ligne.replace(marque, "")
+      : ligne.trim() || lignes.length === 1 ? `${numerotee ? `${++rang}.` : "-"} ${ligne.replace(MARQUE, "")}` : ligne).join("\n");
     const bout = depart + bloc.length;
     return { texte: texte.slice(0, depart) + bloc + texte.slice(arrivee), debut: lignes.length > 1 ? depart : bout, fin: bout };
   }
 
-  // Entrée dans une liste : la puce suit ; sur une puce vide, la liste s'arrête.
+  const basculerPuces = (texte, debut, fin) => basculerListe(texte, debut, fin, false);
+  const basculerNumeros = (texte, debut, fin) => basculerListe(texte, debut, fin, true);
+
+  // Entrée dans une liste : la marque suit ; sur une ligne vide, la liste s'arrête.
   function entreeDansListe(texte, position) {
     const depart = texte.lastIndexOf("\n", position - 1) + 1;
     const ligne = texte.slice(depart, position);
-    const puce = /^\s*[-•·] +/.exec(ligne)?.[0];
+    const puce = /^\s*(?:[-•·]|\d{1,2}\.) +/.exec(ligne)?.[0];
     if (!puce) return null;
     const vide = ligne === puce && !texte.slice(position).split("\n")[0].trim();
-    const avant = vide ? texte.slice(0, depart) : `${texte.slice(0, position)}\n${puce}`;
+    const avant = vide ? texte.slice(0, depart) : `${texte.slice(0, position)}\n${puce.replace(/\d+/, n => Number(n) + 1)}`;
     return { texte: avant + texte.slice(position), debut: avant.length, fin: avant.length };
   }
 
@@ -4761,6 +4775,7 @@
     };
     elements.descriptionGras.addEventListener("click", () => appliquer(basculerGras));
     elements.descriptionPuces.addEventListener("click", () => appliquer(basculerPuces));
+    elements.descriptionNumeros.addEventListener("click", () => appliquer(basculerNumeros));
     champ.addEventListener("keydown", event => {
       const gras = (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "b";
       const entree = event.key === "Enter" && !event.shiftKey && !event.isComposing && champ.selectionStart === champ.selectionEnd;
