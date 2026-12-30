@@ -867,6 +867,18 @@
       </section>
     </section>
   </div>
+
+  <dialog id="lien-dialog" class="mini-dialog" aria-labelledby="lien-dialog-titre">
+    <form method="dialog">
+      <h2 id="lien-dialog-titre">Lien METEOR converti</h2>
+      <p>Le lien saisi a été remplacé par son adresse METEOR externe. Ouvrez-le pour vérifier qu’il mène au bon document :</p>
+      <p><a id="lien-dialog-lien" class="value-link" target="_blank" rel="noreferrer"></a></p>
+      <footer class="dialog-actions">
+        <button value="non" class="button button-secondary" type="submit">Revenir au formulaire</button>
+        <button value="oui" class="button button-primary" type="submit">Confirmer et enregistrer</button>
+      </footer>
+    </form>
+  </dialog>
 </main>
 
 <style>
@@ -1240,6 +1252,10 @@
   .edit-field select:focus,
   .edit-field textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(15, 70, 140, .15); }
   .edit-field input:disabled { background: var(--r3-surface-soft); color: var(--r3-text-muted); cursor: not-allowed; }
+  .mini-dialog { max-width: 480px; padding: 0; border: 1px solid var(--line); border-radius: 10px; }
+  .mini-dialog :is(h2, p) { margin: 0; padding: 14px 24px 0; overflow-wrap: anywhere; }
+  .mini-dialog h2 { padding-top: 20px; font-size: 16px; }
+  .mini-dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; padding: 20px 24px; }
   .edit-field small { color: var(--r3-warning-ink); font-size: 9px; }
 
   @media (max-width: 1150px) {
@@ -2087,7 +2103,9 @@ globalThis.R3ModeFiche = { retour: "📚 R3-GEN-L1 • Documents du MCT" };
     saveEdit: document.getElementById("save-edit"),
     historyPanel: document.getElementById("history-panel"),
     relatedPanel: document.getElementById("related-panel"),
-    addDocument: document.getElementById("add-document-button")
+    addDocument: document.getElementById("add-document-button"),
+    lienDialog: document.getElementById("lien-dialog"),
+    lienDialogLien: document.getElementById("lien-dialog-lien")
   };
 
   const state = {
@@ -3255,11 +3273,28 @@ globalThis.R3ModeFiche = { retour: "📚 R3-GEN-L1 • Documents du MCT" };
     lien.addEventListener("change", () => {
       const saisi = lien.value.trim();
       const externe = lienMeteorExterne(saisi);
-      if (externe && externe !== saisi) lien.value = externe;
+      if (externe && externe !== saisi) {
+        lien.value = externe;
+        state.edition.lienConverti = externe;
+      }
       aide(aideLien, externe === null ? ERREUR_METEOR
-        : externe !== saisi ? "Converti en adresse METEOR externe : vérifiez que ce lien ouvre le bon document." : "");
+        : externe !== saisi ? "Converti en adresse METEOR externe : à confirmer à l’enregistrement." : "");
     });
     synchroniser();
+  }
+
+  // Cliquer sur « Enregistrer » sort du champ, donc convertit et enregistre d'un
+  // même geste : l'indication sous le champ ne se verrait pas. confirm() n'est
+  // pas garanti dans l'iframe du widget, d'où le <dialog>. Échap vaut refus.
+  function confirmerLien(lien) {
+    const { lienDialog, lienDialogLien } = elements;
+    lienDialogLien.href = lien;
+    lienDialogLien.textContent = lien;
+    lienDialog.returnValue = "";
+    return new Promise(resolve => {
+      lienDialog.addEventListener("close", () => resolve(lienDialog.returnValue === "oui"), { once: true });
+      lienDialog.showModal();
+    });
   }
 
   // Le code se déduit du créateur, de la catégorie, du type et du numéro : à la
@@ -3378,12 +3413,22 @@ globalThis.R3ModeFiche = { retour: "📚 R3-GEN-L1 • Documents du MCT" };
     try {
       update = readEditorGrid(editorControls, editorSnapshot);
       if (update.Lien) {
-        update.Lien = lienMeteorExterne(update.Lien);
-        if (!update.Lien) throw new Error(ERREUR_METEOR);
+        const externe = lienMeteorExterne(update.Lien);
+        if (!externe) throw new Error(ERREUR_METEOR);
+        if (externe !== update.Lien) state.edition.lienConverti = externe;
+        update.Lien = externe;
       }
     } catch (error) {
       setNotice(`Modification impossible : ${error?.message || error}`, true);
       return;
+    }
+    if (update.Lien && update.Lien === state.edition.lienConverti) {
+      const { control } = editorControls.get("Lien");
+      control.value = update.Lien;
+      if (!await confirmerLien(update.Lien)) {
+        control.focus();
+        return;
+      }
     }
     const creation = state.edition.docId === null;
     if (!creation && !Object.keys(update).length) {
