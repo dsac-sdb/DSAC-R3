@@ -2224,6 +2224,15 @@
     return Number(shell?.agentId) === Number(agent.id);
   }
 
+  // D'où vient, hors délégation, le droit de gérer les actions du service. Copie
+  // de la formule Agents.Gestion_actions (migrate-access-rules.js), que les
+  // règles masquent aux autres agents ; une dérogation d'Habilitation, masquée
+  // elle aussi, n'est pas prise en compte.
+  function droitActionsAcquis(agent) {
+    if (reference(agent.Service)?.Code === "DSAC/ANA") return "le service DSAC/ANA";
+    return refListIds(agent.Encadrement).some(id => reference(id) && reference(id).Code !== "NA") ? "l’encadrement" : "";
+  }
+
   function normalize(value) {
     return String(value ?? "")
       .normalize("NFD")
@@ -2756,9 +2765,14 @@
     return raw;
   }
 
+  // `lire` : champ dont l'affichage diffère de ce qui s'enregistre.
+  function valeurEditeur(entry) {
+    return entry.lire ? entry.lire() : editorValue(entry.field, entry.control);
+  }
+
   function snapshotEditor(controls) {
     return new Map([...controls].map(([key, entry]) =>
-      [key, JSON.stringify(editorValue(entry.field, entry.control))]));
+      [key, JSON.stringify(valeurEditeur(entry))]));
   }
 
   // Seuls les champs réellement modifiés partent dans l'UpdateRecord : une colonne
@@ -2766,7 +2780,7 @@
   function readEditorGrid(controls, snapshot) {
     const update = {};
     for (const [key, entry] of controls) {
-      const value = editorValue(entry.field, entry.control);
+      const value = valeurEditeur(entry);
       if (entry.field.required && (value === null || value === "")) {
         entry.control.setCustomValidity(`${entry.field.label} est obligatoire.`);
         entry.control.reportValidity();
@@ -3317,7 +3331,7 @@
       ["Processus", chipValues(agent.Tous_processus ? ["Tous processus"] : refLabels(agent.Processus))],
       ["Fonction", textValueNode(agent.Fonction)],
       ["Encadrement", chipValues(refLabels(agent.Encadrement))],
-      ...(agent.Delegation_actions === true ? [["Actions", make("span", "", "Gère les actions de son service")]] : []),
+      ...(isActive(agent) && (agent.Delegation_actions === true || droitActionsAcquis(agent)) ? [["Actions", make("span", "", "Gère les actions de son service")]] : []),
       ["Statut", make("span", "", isActive(agent) ? "Actif" : "Inactif")]
     ]));
     elements.detailGroups.appendChild(infoGroup("Qualification", [
@@ -3478,18 +3492,39 @@
     TRAINER_ONLY.forEach(key => { editorControls.get(key).wrapper.hidden = !trainer; });
   }
 
-  // La délégation vaut pour un service : elle ne suit pas l'agent dans un autre.
-  // La case se décoche sous les yeux de qui change le service, et se recoche au besoin.
+  // La case montre le droit réel : cochée et grisée quand il vient du service ou
+  // de l'encadrement. Seule la délégation s'enregistre (`lire`), sinon le droit
+  // survivrait à la fin de l'encadrement. Elle vaut pour un service : elle se
+  // retire sous les yeux de qui le change, et se recoche au besoin.
   function preparerDelegation(agent) {
-    const { control, hint } = editorControls.get("Delegation_actions");
+    const entree = editorControls.get("Delegation_actions");
+    const { control, hint } = entree;
     const service = editorControls.get("Service").control;
-    if (!agent) return;
+    const encadrement = editorControls.get("Encadrement").control;
+    const verrou = { disabled: control.disabled, hidden: hint.hidden, texte: hint.textContent };
+    let deleguee = control.checked;
+    entree.lire = () => deleguee;
+
+    function synchroniser(avis = "") {
+      const acquis = droitActionsAcquis({
+        Service: service.value,
+        Encadrement: ["L", ...[...encadrement.options].filter(o => o.selected).map(o => Number(o.value))]
+      });
+      control.checked = Boolean(acquis) || deleguee;
+      control.disabled = Boolean(acquis) || verrou.disabled;
+      hint.textContent = acquis ? `Acquis par ${acquis}.` : avis || verrou.texte;
+      hint.hidden = !acquis && !avis && verrou.hidden;
+    }
+
+    control.addEventListener("change", () => { deleguee = control.checked; });
+    encadrement.addEventListener("change", () => synchroniser());
     service.addEventListener("change", () => {
-      if (!control.checked || Number(service.value) === Number(agent.Service)) return;
-      control.checked = false;
-      hint.hidden = false;
-      hint.textContent = "Décochée : le service change. Recochez-la si l’agent doit gérer les actions de son nouveau service.";
+      const retiree = Boolean(agent) && deleguee && Number(service.value) !== Number(agent.Service);
+      if (retiree) deleguee = false;
+      synchroniser(retiree
+        ? "Décochée : le service change. Recochez-la si l’agent doit gérer les actions de son nouveau service." : "");
     });
+    synchroniser();
   }
 
   function formatBytes(size) {
