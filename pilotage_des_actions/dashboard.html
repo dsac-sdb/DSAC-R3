@@ -689,6 +689,20 @@
   @media (prefers-reduced-motion: reduce) {
     .r3-skip-link { scroll-behavior: auto; }
   }
+
+  /* Choix multiple à cocher (listeACocher, grist-views.js). */
+  .r3-cases { position: relative; min-width: 0; }
+  .r3-cases > summary { position: relative; display: flex; min-height: 41px; align-items: center; padding: 9px 30px 9px 10px; border: 1px solid var(--r3-border-strong); border-radius: 2px; background: var(--r3-surface); cursor: pointer; list-style: none; }
+  .r3-cases > summary::-webkit-details-marker { display: none; }
+  .r3-cases > summary::after { position: absolute; top: 50%; right: 10px; content: "▾"; transform: translateY(-50%); }
+  .r3-cases > summary > strong { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+  .r3-cases > summary:focus-visible { border-color: var(--r3-focus); outline: 2px solid var(--r3-focus); outline-offset: 1px; }
+  .r3-cases > summary[aria-disabled="true"] { background: var(--r3-surface-muted); color: var(--r3-text-muted); cursor: not-allowed; }
+  .r3-cases-choix { position: absolute; z-index: 18; top: calc(100% + 4px); right: 0; left: 0; max-height: 260px; overflow: auto; padding: 6px; border: 1px solid var(--r3-border-strong); border-radius: 2px; background: var(--r3-surface); box-shadow: 0 8px 24px rgba(20, 36, 58, .18); }
+  .r3-cases-option { display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 2px; cursor: pointer; }
+  .r3-cases-option:hover { background: var(--r3-surface-hover); }
+  .r3-cases .r3-cases-option input { flex: none; width: 16px; min-height: 16px; height: 16px; padding: 0; }
+  .r3-cases .r3-cases-source { position: absolute; z-index: -1; bottom: 0; left: 0; width: 100%; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 </style>
 
 <main class="dashboard-shell" data-r3-page="actions">
@@ -2217,6 +2231,74 @@
     }
   }
 
+  // Choix multiple en liste déroulante à cocher, sans Ctrl+clic. Le <select
+  // multiple> reste la source de vérité (options, validité, « change ») : il est
+  // rendu invisible, pas masqué, sinon ses messages d'erreur n'auraient pas
+  // d'ancrage. `rafraichir` est à rappeler quand le code change options ou verrou.
+  function listeACocher(select, libelle) {
+    const creer = (balise, classe = "") => {
+      const noeud = document.createElement(balise);
+      noeud.className = classe;
+      return noeud;
+    };
+    const bloc = creer("details", "r3-cases");
+    const resume = creer("summary");
+    const texte = creer("strong");
+    const choix = creer("div", "r3-cases-choix");
+    resume.appendChild(texte);
+    select.className = "r3-cases-source";
+    select.tabIndex = -1;
+    select.setAttribute("aria-hidden", "true");
+    [resume, choix, select].forEach(noeud => bloc.appendChild(noeud));
+
+    const resumer = () => {
+      const noms = [...select.options].filter(option => option.selected).map(option => option.textContent);
+      texte.textContent = noms.join(", ") || "Aucune sélection";
+      resume.setAttribute("aria-label", `${libelle} : ${texte.textContent}`);
+    };
+    const fermerDehors = event => { if (!bloc.contains(event.target)) bloc.open = false; };
+
+    bloc.rafraichir = () => {
+      resume.setAttribute("aria-disabled", select.disabled ? "true" : "false");
+      if (select.disabled) bloc.open = false;
+      choix.replaceChildren(...[...select.options].map(option => {
+        const ligne = creer("label", "r3-cases-option");
+        const coche = creer("input");
+        coche.type = "checkbox";
+        coche.value = option.value;
+        coche.checked = option.selected;
+        coche.addEventListener("change", () => {
+          option.selected = coche.checked;
+          select.setCustomValidity("");
+          resumer();
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        const nom = creer("span");
+        nom.textContent = option.textContent;
+        ligne.appendChild(coche);
+        ligne.appendChild(nom);
+        return ligne;
+      }));
+      resumer();
+    };
+
+    resume.addEventListener("click", event => { if (select.disabled) event.preventDefault(); });
+    bloc.addEventListener("toggle", () => {
+      if (bloc.open) document.addEventListener("click", fermerDehors);
+      else document.removeEventListener("click", fermerDehors);
+    });
+    bloc.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !bloc.open) return;
+      // Échap ferme la liste, pas la boîte de dialogue qui la contient.
+      event.preventDefault();
+      event.stopPropagation();
+      bloc.open = false;
+      resume.focus();
+    });
+    select.liste = bloc;
+    return bloc;
+  }
+
   // Comparaison de dates (ou d'epochs) : les valeurs absentes en dernier.
   function parDate(gauche, droite) {
     const a = gauche == null || gauche === "" ? NaN : Number(gauche);
@@ -2340,6 +2422,7 @@
     leverFiltre,
     afficherBandeauFiltres,
     remplacerListe,
+    listeACocher,
     parDate,
     appliquerModeFiche,
     poserLienRetour,
@@ -2537,17 +2620,14 @@
     const item = make("li", "r3-bell-item");
     item.setAttribute("data-statut", row.Statut || "");
     const link = make("a", "r3-bell-item-lien", row.Titre || row.Regle || "Notification");
-    link.href = row.Permalien || "#";
-    link.target = "_top";
-    // La lecture est enregistrée avant de quitter l'iframe : naviguer tout de
-    // suite annulerait la requête. Vers un nouvel onglet (Ctrl, Cmd, Maj), la
-    // page reste ouverte : le navigateur suit le lien lui-même.
-    link.addEventListener("click", event => {
-      const nouvelOnglet = event.ctrlKey || event.metaKey || event.shiftKey;
-      if (!nouvelOnglet) event.preventDefault();
-      const marquage = row.Statut === "Non lue" ? setBellStatus(row, "Lue") : Promise.resolve();
-      if (nouvelOnglet) { marquage.catch(() => {}); return; }
-      marquage.catch(() => {}).then(() => { window.top.location.href = link.href; });
+    // Nouvel onglet : cette page reste ouverte et enregistre la lecture.
+    if (row.Permalien) {
+      link.href = row.Permalien;
+      link.target = "_blank";
+      link.rel = "noopener";
+    }
+    link.addEventListener("click", () => {
+      if (row.Statut === "Non lue") setBellStatus(row, "Lue").catch(() => {});
     });
     item.appendChild(link);
     if (row.Resume) item.appendChild(make("p", "r3-bell-item-resume", row.Resume));
@@ -3516,11 +3596,10 @@
       if (context?.kind === "field") {
         candidates = definitions.filter(definition =>
           !context.term || normalizeFieldName(`${definition.query} ${definition.label} ${definition.key}`).includes(context.term)
-        ).slice(0, 12).map(definition => ({ definition, value: definition.query, label: `$${definition.query}:`, detail: definition.label }));
+        ).map(definition => ({ definition, value: definition.query, label: `$${definition.query}:`, detail: definition.label }));
       } else if (context?.kind === "value") {
         candidates = [...new Set(context.definition.suggestions().filter(Boolean).map(String))]
           .filter(value => !context.term || normalize(value).includes(context.term))
-          .slice(0, 12)
           .map(value => ({ definition: context.definition, value, label: value, detail: context.definition.label }));
       }
       activeIndex = -1;
@@ -3910,7 +3989,7 @@
       matches = input.pickerSource()
         .filter(item => !item.cache && !used.has(String(item.value)))
         .filter(item => !query || normalize(`${item.label} ${item.hint || ""}`).includes(query))
-        .slice(0, 10);
+        ;
       const creation = input.pickerCreation?.(input.value, input.pickerSource());
       if (creation) matches.push(creation);
       activeIndex = matches.length ? 0 : -1;
@@ -4720,6 +4799,13 @@
     const controls = make("div", "header-actions");
     controls.appendChild(copyRecordLinkButton(action.id));
     state.boutonModifier = null;
+    if (canManageActions()) {
+      const dupliquer = make("button", "button button-secondary", "Dupliquer");
+      dupliquer.type = "button";
+      dupliquer.title = "Créer une nouvelle action à partir de celle-ci";
+      dupliquer.addEventListener("click", () => openActionCreator(action));
+      controls.appendChild(dupliquer);
+    }
     if (canEditAction(action)) {
       const edit = make("button", "button button-secondary", "Modifier");
       edit.type = "button";
@@ -5125,8 +5211,9 @@
   // `corps` : tableau du responsable de la sous-action, qui ne la retire pas.
   function ajouterLigneSousAction(sous = null, corps = elements.editSubactions) {
     const row = make("tr");
-    row.sousId = sous ? Number(sous.id) : null;
-    row.original = sous;
+    // Sans Row ID, `sous` est le modèle d'une copie : une ligne neuve préremplie.
+    row.sousId = sous?.id ? Number(sous.id) : null;
+    row.original = row.sousId ? sous : null;
     const cellule = (controle, libelle) => {
       controle.setAttribute("aria-label", libelle);
       const td = make("td");
@@ -5298,6 +5385,8 @@
     avatar.setAttribute("aria-hidden", "true");
     if (data.photo) {
       const image = make("img");
+      // Les listes d'agents sont complètes : seules les photos visibles se chargent.
+      image.loading = "lazy";
       image.src = data.photo;
       image.alt = "";
       image.addEventListener("error", () => image.remove(), { once: true });
@@ -5641,7 +5730,7 @@
       const exactSelection = selected && agentSaisi(input) === selected;
       const candidats = agentCandidates(exactSelection ? "" : input.value, selectedId ? [selectedId] : []);
       const exclus = new Set(horsPerimetre(candidats, perimetre()));
-      matches = candidats.filter(agent => !exclus.has(agent)).slice(0, 10);
+      matches = candidats.filter(agent => !exclus.has(agent));
       activeIndex = matches.length ? 0 : -1;
       menu.replaceChildren(...matches.map(agent => agentOption(agent, choose)));
       const note = exactSelection ? null : noteHorsPerimetre(exclus, input);
@@ -5713,7 +5802,7 @@
       const used = agentSelection(input);
       const candidats = agentCandidates(input.value).filter(agent => !used.has(Number(agent.id)));
       const exclus = new Set(horsPerimetre(candidats, perimetreSaisi()));
-      matches = candidats.filter(agent => !exclus.has(agent)).slice(0, 10);
+      matches = candidats.filter(agent => !exclus.has(agent));
       activeIndex = matches.length ? 0 : -1;
       menu.replaceChildren(...matches.map(agent => agentOption(agent, choose)));
       const note = noteHorsPerimetre(exclus, input);
@@ -5822,7 +5911,7 @@
       matches = state.mctDocuments.filter(item => {
         if (used.has(Number(item.id))) return false;
         return !query || normalize(`${item.code} ${item.title}`).includes(query);
-      }).slice(0, 10);
+      });
       activeIndex = -1;
       menu.replaceChildren();
       for (const item of matches) {
@@ -5915,7 +6004,7 @@
         && agent.Actif !== false && agent.Actif !== 0
         && !cited.has(agent.id)
         && normalize(agent.Email).includes(normalize(query))
-      ).slice(0, 10);
+      );
       activeIndex = -1;
       menu.replaceChildren();
       for (const agent of matches) {
@@ -6079,18 +6168,55 @@
     });
   }
 
-  function openActionCreator() {
+  // Copie d'une action : tout ce qui la décrit, rien de ce qu'elle a vécu
+  // (avancement, commentaires, historique). Les dates restent vides : reprises,
+  // elles seraient le plus souvent passées et partiraient en rappels de retard.
+  function preremplirCopie(modele) {
+    const fields = elements.editForm.elements;
+    const actif = id => {
+      const agent = state.agents.get(Number(validScalar(id)));
+      return agent && activeAgent(agent) ? agent.id : null;
+    };
+    fields.titre.value = validScalar(modele.Titre) || "";
+    fields.description.value = validScalar(modele.Description) || "";
+    fields.priorite.value = validScalar(modele.Priorite) || "";
+    fields.charge.value = validScalar(modele.Estimation_charge) ? String(modele.Estimation_charge) : "";
+    fields.instance_pilotage.value = validScalar(modele.Instance_de_pilotage) ? String(modele.Instance_de_pilotage) : "";
+    fields.prochaine_mode.value = modele.Prochaine_echeance_calculee ? "calculee" : "saisie";
+    setResponsibleSelection(actif(modele.Responsable));
+    setPickerSelection(fields.etiquettes, elements.editEtiquettesTokens, refListIds(modele.Etiquettes));
+    setMctSelection(fields.mct, elements.editMctTokens, refListIds(modele.Elements_du_MCT_concerne));
+    setAgentSelection(fields.parties_interessees, elements.editPartiesTokens,
+      refListIds(modele.Parties_interessees).filter(actif));
+    // Un périmètre vide (reprise Planner) laisse celui d'une création, et « Tous
+    // les services » n'est repris que par qui peut le cocher.
+    fields.tous_services.checked = Boolean(modele.Tous_services) && canEditPerimetre(modele);
+    const visibilite = refListIds(modele.Visibilite);
+    const processus = refListIds(modele.Processus);
+    if (visibilite.length) selectionnerReferences(fields.visibilite, state.services, visibilite);
+    if (processus.length) selectionnerReferences(fields.processus, state.processus, processus);
+    sortResourceRows(refListIds(modele.Pieces_jointes).map(id => state.actionResources.get(id)).filter(Boolean))
+      .forEach(({ URL, Libelle }) => addResourceEditorRow({ URL, Libelle }));
+    trierSousActions(sousActionsDe(modele.id)).filter(sous => sous.Statut !== "Abandonné")
+      .forEach(sous => ajouterLigneSousAction({
+        Description: sous.Description, Responsable: actif(sous.Responsable), Statut: "Ouvert", Echeance: null
+      }));
+  }
+
+  function openActionCreator(modele = null) {
     state.editingId = null;
     state.editingSnapshot = null;
     state.creatingAction = true;
-    elements.editDialogKicker.textContent = "Création — l’action n’existe qu’une fois créée.";
-    elements.editDialogTitle.textContent = "Nouvelle action";
+    elements.editDialogKicker.textContent = modele
+      ? `Copie de l’action #${modele.id} — à créer. Avancement et échéances repartent de zéro.`
+      : "Création — l’action n’existe qu’une fois créée.";
+    elements.editDialogTitle.textContent = modele ? "Dupliquer l’action" : "Nouvelle action";
     elements.editForm.reset();
-    appliquerModeProchaine(elements.editForm.elements);
-    // Pas de Row ID avant l'AddRecord : les sous-actions viennent après.
+    // Une action neuve reçoit ses sous-actions après coup ; une copie les
+    // apporte, et les écrit dès que l'action a son Row ID.
     elements.editSubactions.replaceChildren();
-    elements.editSubactionsBlock.hidden = true;
-    elements.editSubactionsLater.hidden = false;
+    elements.editSubactionsBlock.hidden = !modele;
+    elements.editSubactionsLater.hidden = Boolean(modele);
     const fields = elements.editForm.elements;
     // Départ sur son propre service : ouvrir à tous est un choix, pas un oubli.
     fields.tous_services.checked = false;
@@ -6100,12 +6226,14 @@
     const siens = refListIds(state.agents.get(state.currentAgentId)?.Processus);
     selectionnerReferences(fields.processus, state.processus,
       siens.length ? siens : state.processus.filter(row => row.label === "R3").map(row => row.id));
-    verrouillerPerimetre(true);
     setPickerSelection(fields.etiquettes, elements.editEtiquettesTokens, []);
     setResponsibleSelection(null);
     setMctSelection(fields.mct, elements.editMctTokens, []);
     setAgentSelection(fields.parties_interessees, elements.editPartiesTokens, []);
     renderResourceEditor(null);
+    if (modele) preremplirCopie(modele);
+    appliquerModeProchaine(elements.editForm.elements);
+    verrouillerPerimetre(true);
     const defaultStatus = state.statuses.find(status => {
       const label = normalize(status.label);
       return label.startsWith("0%") || label.includes("non demarree");
@@ -6415,7 +6543,7 @@
       const refus = refusDeLEnregistrement(update, creating ? null : state.editingSnapshot);
       if (refus) throw new Error(refus);
       resourceDrafts = readResourceEditorDrafts();
-      if (!creating) brouillons = lireSousActionsEditeur();
+      brouillons = lireSousActionsEditeur();
     } catch (error) {
       if (!state.edition) ouvrirEdition();
       setNotice(`${creating ? "Création" : "Modification"} impossible : ${error?.message || error}`, true);
@@ -6439,6 +6567,7 @@
     const actionId = state.editingId;
     let actionPersisted = false;
     let savedId = actionId;
+    let nonEcrit = "pièces jointes non synchronisées";
     // Un responsable non rédacteur qui confie l'action à un autre perd ses
     // droits dès l'écriture : sous-actions et liens passent donc avant.
     const cede = !creating && !canManageActions()
@@ -6474,8 +6603,17 @@
       if (estTerminee(update.Avancement) && (creating || !estTerminee(state.editingSnapshot?.Avancement))) {
         jouerCarillon();
       }
-      // La creation reste en deux temps : pas de Row ID avant l'AddRecord.
-      const trace = creating ? await tracer(savedId, null, update) : "";
+      // La creation reste en deux temps : les regles des sous-actions lisent le
+      // perimetre de l'action, qui doit exister. Copie : sous-actions et traces
+      // partent ensemble.
+      let trace = "";
+      const copiees = creating ? planSousActions(savedId, [], brouillons) : null;
+      if (copiees?.ecritures.length) {
+        nonEcrit = "sous-actions et pièces jointes non créées";
+        await grist.docApi.applyUserActions([...copiees.ecritures,
+          actionHistorique([...lignesHistorique(savedId, null, update), ...copiees.traces])]);
+        nonEcrit = "pièces jointes non synchronisées";
+      } else if (creating) trace = await tracer(savedId, null, update);
       resources ??= await syncActionResources(savedId, resourceDrafts);
       const traceRessources = await tracerRessources(savedId, resources.avant, resources.apres);
       fermerEdition();
@@ -6492,7 +6630,7 @@
         ? ` Pièces jointes : ${resources.added} ajoutée(s), ${resources.updated} modifiée(s), ${resources.removed} retirée(s).`
         : "";
       setNotice((creating
-        ? `Action #${savedId} créée.`
+        ? `Action #${savedId} créée${brouillons.length ? `, avec ${brouillons.length} sous-action(s)` : ""}.`
         : `Action #${actionId} mise à jour.`) + cascadeNotice + debordNotice + resourceNotice +
         trace + traceRessources,
       Boolean(trace || traceRessources));
@@ -6501,7 +6639,7 @@
         fermerEdition();
         await loadData();
         setNotice(
-          `Action #${savedId} enregistrée, mais pièces jointes non synchronisées : ${error?.message || error}`,
+          `Action #${savedId} enregistrée, mais ${nonEcrit} : ${error?.message || error}`,
           true
         );
       } else {
