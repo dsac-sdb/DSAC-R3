@@ -696,8 +696,8 @@
     <div class="hero-brand">
       <span class="r3-page-emoji" aria-hidden="true">🤝</span>
       <div class="hero-copy">
-        <span class="eyebrow">RÉSEAU R3 · R3-GEN-L2</span>
-        <h1 id="page-title">Annuaire R3</h1>
+        <span class="eyebrow">RÉSEAU R3</span>
+        <h1 id="page-title">R3-GEN-L2 • Annuaire R3</h1>
         <p id="page-subtitle">Les agents du réseau, leurs qualifications, leurs réseaux et les actions qu’ils portent.</p>
       </div>
     </div>
@@ -1371,9 +1371,9 @@
   const PAGE_MANIFEST = Object.freeze([
     { key: "activity", viewName: "🔔 Activité", label: "Activité", emoji: "🔔", group: "principal", order: 10, capability: "activity" },
     { key: "publications", viewName: "🗞️ Publications", label: "Publications", emoji: "🗞️", group: "principal", order: 20, capability: "publications" },
-    { key: "actions", viewName: "🎯 R3-GEN-L3 • Pilotage des actions", label: "Actions", emoji: "🎯", group: "principal", order: 30, capability: "identified" },
-    { key: "directory", viewName: "🤝 R3-GEN-L2 • Annuaire R3", label: "Annuaire", emoji: "🤝", group: "principal", order: 40, capability: "identified" },
-    { key: "mct", viewName: "📚 R3-GEN-L1 • Documents du MCT", label: "Documents du MCT", emoji: "📚", group: "principal", order: 50, capability: "identified" },
+    { key: "actions", viewName: "🎯 Pilotage des actions", label: "Actions", emoji: "🎯", group: "principal", order: 30, capability: "identified" },
+    { key: "directory", viewName: "🤝 R3-GEN-L2 • Annuaire R3", label: "R3-GEN-L2 • Annuaire", emoji: "🤝", group: "principal", order: 40, capability: "identified" },
+    { key: "mct", viewName: "📚 R3-GEN-L1 • Documents du MCT", label: "R3-GEN-L1 • Documents du MCT", emoji: "📚", group: "principal", order: 50, capability: "identified" },
     { key: "suggestions", viewName: "📬 • Consulter les suggestions", label: "Suggestions", emoji: "📬", group: "principal", order: 60, capability: "identified" },
     { key: "tools", viewName: "🧰 Outils", label: "Outils", emoji: "🧰", group: "principal", order: 70, capability: "identified" },
     { key: "help", viewName: "❓ Aide", label: "Aide", emoji: "❓", group: "principal", order: 80, capability: "identified" },
@@ -1403,9 +1403,15 @@
     return `${apiUrl.origin}${prefix}/doc/${apiMatch[2]}`;
   }
 
+  // Une page garde son identité quand son numéro (« R3-GEN-L3 • ») est ajouté ou
+  // retiré dans Grist : le menu et les liens de retour n'en dépendent pas.
+  function sansNumero(nom) {
+    return String(nom ?? "").replace(/R3-GEN-L\d+ • /, "");
+  }
+
   function viewRefByName(pageName, viewsTable) {
     const viewRefs = rowsFromTable(viewsTable)
-      .filter(row => row.name === pageName)
+      .filter(row => sansNumero(row.name) === sansNumero(pageName))
       .map(row => Number(row.id));
     if (viewRefs.length !== 1) {
       throw new Error(`page ${pageName} absente ou ambiguë dans les métadonnées`);
@@ -1470,7 +1476,7 @@
   function resolveManifest(manifest, viewsTable) {
     const views = rowsFromTable(viewsTable);
     return manifest.map(page => {
-      const matches = views.filter(view => view.name === page.viewName);
+      const matches = views.filter(view => sansNumero(view.name) === sansNumero(page.viewName));
       if (matches.length === 1) return { ...page, status: "resolved", viewRef: Number(matches[0].id) };
       return { ...page, status: matches.length ? "ambiguous" : "missing", viewRef: null };
     });
@@ -1642,6 +1648,35 @@
     ]));
   }
 
+  // Met à jour une liste sans la vider : vidée, elle perdrait son défilement à
+  // chaque clic. Mêmes fiches dans le même ordre : seules les lignes changées
+  // sont remplacées. Sinon (filtre, tri), la liste est refaite et la ligne
+  // sélectionnée garde sa place à l'écran si elle y était. `value` porte le Row ID.
+  function remplacerListe(liste, lignes) {
+    const avant = [...liste.children];
+    if (avant.length === lignes.length && lignes.every((ligne, i) => ligne.value === avant[i].value)) {
+      lignes.forEach((ligne, i) => {
+        // La sélection n'est qu'une classe : la poser sur la ligne en place garde
+        // le focus et sa hauteur mesurée (`content-visibility`), sans à-coup.
+        avant[i].className = ligne.className;
+        if (avant[i].isEqualNode?.(ligne)) return;
+        const focus = document.activeElement === avant[i];
+        liste.replaceChild(ligne, avant[i]);
+        if (focus) ligne.focus({ preventScroll: true });
+      });
+      return;
+    }
+    const panneau = liste.closest?.(".portfolio-panel");
+    const choisie = lignes.find(ligne => ligne.classList.contains?.("selected"));
+    const ancienne = panneau && choisie && avant.find(ligne => ligne.value === choisie.value);
+    const y = ancienne?.getBoundingClientRect().top;
+    const cadre = panneau?.getBoundingClientRect();
+    liste.replaceChildren(...lignes);
+    if (ancienne && y >= cadre.top && y <= cadre.bottom) {
+      panneau.scrollTop += choisie.getBoundingClientRect().top - y;
+    }
+  }
+
   // Comparaison de dates (ou d'epochs) : les valeurs absentes en dernier.
   function parDate(gauche, droite) {
     const a = gauche == null || gauche === "" ? NaN : Number(gauche);
@@ -1764,6 +1799,7 @@
     filtresActifs,
     leverFiltre,
     afficherBandeauFiltres,
+    remplacerListe,
     parDate,
     appliquerModeFiche,
     poserLienRetour,
@@ -2091,7 +2127,7 @@
   "use strict";
 
   const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl,
-    memoriserChoix, filtresMemorises, afficherBandeauFiltres, parDate,
+    memoriserChoix, filtresMemorises, afficherBandeauFiltres, remplacerListe, parDate,
     appliquerModeFiche, poserLienRetour, historiquePour, renderHistorique } = globalThis.R3GristViews;
 
   // La page fiche est la cible des permaliens : elle n'a qu'un contrat, afficher
@@ -3249,12 +3285,13 @@
   }
 
   function renderAgentList(agents) {
-    elements.agentList.replaceChildren();
+    const lignes = [];
     elements.portfolioCount.textContent = agents.length.toLocaleString("fr-FR");
     elements.emptyAgents.hidden = agents.length > 0;
     for (const agent of agents) {
       const button = make("button", "action-item agent-item");
       button.type = "button";
+      button.value = agent.id;
       button.classList.toggle("selected", agent.id === state.selectedId);
       button.style.setProperty("--status-color", statusColor(agent));
       button.appendChild(profilePhoto(agent));
@@ -3273,8 +3310,9 @@
         synchroniserCurseur(agent.id);
         renderDirectory();
       });
-      elements.agentList.appendChild(button);
+      lignes.push(button);
     }
+    remplacerListe(elements.agentList, lignes);
   }
 
   // Bouton « Modifier la fiche » de l'en-tête courant, cible du focus à la

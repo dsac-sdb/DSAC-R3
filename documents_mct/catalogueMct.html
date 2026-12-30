@@ -696,8 +696,8 @@
     <div class="hero-brand">
       <span class="r3-page-emoji" aria-hidden="true">📚</span>
       <div class="hero-copy">
-        <span class="eyebrow">MANUEL DE CONTRÔLE TECHNIQUE · R3-GEN-L1</span>
-        <h1 id="page-title">Documents du MCT</h1>
+        <span class="eyebrow">MANUEL DE CONTRÔLE TECHNIQUE</span>
+        <h1 id="page-title">R3-GEN-L1 • Documents du MCT</h1>
         <p id="page-subtitle">Liste de l'ensemble des documents composant le MCT du processus R3.</p>
       </div>
     </div>
@@ -1231,6 +1231,7 @@
   .edit-field select[multiple] { min-height: 104px; padding: 4px; }
   .edit-field input[type="checkbox"] { width: 22px; min-height: 22px; height: 22px; justify-self: start; accent-color: var(--blue); }
   .edit-field input:focus,
+  .edit-field input:disabled { background: var(--r3-surface-soft); color: var(--r3-text-muted); cursor: not-allowed; }
   .edit-field select:focus,
   .edit-field textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(15, 70, 140, .15); }
   .edit-field small { color: var(--r3-warning-ink); font-size: 9px; }
@@ -1270,9 +1271,9 @@
   const PAGE_MANIFEST = Object.freeze([
     { key: "activity", viewName: "🔔 Activité", label: "Activité", emoji: "🔔", group: "principal", order: 10, capability: "activity" },
     { key: "publications", viewName: "🗞️ Publications", label: "Publications", emoji: "🗞️", group: "principal", order: 20, capability: "publications" },
-    { key: "actions", viewName: "🎯 R3-GEN-L3 • Pilotage des actions", label: "Actions", emoji: "🎯", group: "principal", order: 30, capability: "identified" },
-    { key: "directory", viewName: "🤝 R3-GEN-L2 • Annuaire R3", label: "Annuaire", emoji: "🤝", group: "principal", order: 40, capability: "identified" },
-    { key: "mct", viewName: "📚 R3-GEN-L1 • Documents du MCT", label: "Documents du MCT", emoji: "📚", group: "principal", order: 50, capability: "identified" },
+    { key: "actions", viewName: "🎯 Pilotage des actions", label: "Actions", emoji: "🎯", group: "principal", order: 30, capability: "identified" },
+    { key: "directory", viewName: "🤝 R3-GEN-L2 • Annuaire R3", label: "R3-GEN-L2 • Annuaire", emoji: "🤝", group: "principal", order: 40, capability: "identified" },
+    { key: "mct", viewName: "📚 R3-GEN-L1 • Documents du MCT", label: "R3-GEN-L1 • Documents du MCT", emoji: "📚", group: "principal", order: 50, capability: "identified" },
     { key: "suggestions", viewName: "📬 • Consulter les suggestions", label: "Suggestions", emoji: "📬", group: "principal", order: 60, capability: "identified" },
     { key: "tools", viewName: "🧰 Outils", label: "Outils", emoji: "🧰", group: "principal", order: 70, capability: "identified" },
     { key: "help", viewName: "❓ Aide", label: "Aide", emoji: "❓", group: "principal", order: 80, capability: "identified" },
@@ -1302,9 +1303,15 @@
     return `${apiUrl.origin}${prefix}/doc/${apiMatch[2]}`;
   }
 
+  // Une page garde son identité quand son numéro (« R3-GEN-L3 • ») est ajouté ou
+  // retiré dans Grist : le menu et les liens de retour n'en dépendent pas.
+  function sansNumero(nom) {
+    return String(nom ?? "").replace(/R3-GEN-L\d+ • /, "");
+  }
+
   function viewRefByName(pageName, viewsTable) {
     const viewRefs = rowsFromTable(viewsTable)
-      .filter(row => row.name === pageName)
+      .filter(row => sansNumero(row.name) === sansNumero(pageName))
       .map(row => Number(row.id));
     if (viewRefs.length !== 1) {
       throw new Error(`page ${pageName} absente ou ambiguë dans les métadonnées`);
@@ -1369,7 +1376,7 @@
   function resolveManifest(manifest, viewsTable) {
     const views = rowsFromTable(viewsTable);
     return manifest.map(page => {
-      const matches = views.filter(view => view.name === page.viewName);
+      const matches = views.filter(view => sansNumero(view.name) === sansNumero(page.viewName));
       if (matches.length === 1) return { ...page, status: "resolved", viewRef: Number(matches[0].id) };
       return { ...page, status: matches.length ? "ambiguous" : "missing", viewRef: null };
     });
@@ -1541,6 +1548,35 @@
     ]));
   }
 
+  // Met à jour une liste sans la vider : vidée, elle perdrait son défilement à
+  // chaque clic. Mêmes fiches dans le même ordre : seules les lignes changées
+  // sont remplacées. Sinon (filtre, tri), la liste est refaite et la ligne
+  // sélectionnée garde sa place à l'écran si elle y était. `value` porte le Row ID.
+  function remplacerListe(liste, lignes) {
+    const avant = [...liste.children];
+    if (avant.length === lignes.length && lignes.every((ligne, i) => ligne.value === avant[i].value)) {
+      lignes.forEach((ligne, i) => {
+        // La sélection n'est qu'une classe : la poser sur la ligne en place garde
+        // le focus et sa hauteur mesurée (`content-visibility`), sans à-coup.
+        avant[i].className = ligne.className;
+        if (avant[i].isEqualNode?.(ligne)) return;
+        const focus = document.activeElement === avant[i];
+        liste.replaceChild(ligne, avant[i]);
+        if (focus) ligne.focus({ preventScroll: true });
+      });
+      return;
+    }
+    const panneau = liste.closest?.(".portfolio-panel");
+    const choisie = lignes.find(ligne => ligne.classList.contains?.("selected"));
+    const ancienne = panneau && choisie && avant.find(ligne => ligne.value === choisie.value);
+    const y = ancienne?.getBoundingClientRect().top;
+    const cadre = panneau?.getBoundingClientRect();
+    liste.replaceChildren(...lignes);
+    if (ancienne && y >= cadre.top && y <= cadre.bottom) {
+      panneau.scrollTop += choisie.getBoundingClientRect().top - y;
+    }
+  }
+
   // Comparaison de dates (ou d'epochs) : les valeurs absentes en dernier.
   function parDate(gauche, droite) {
     const a = gauche == null || gauche === "" ? NaN : Number(gauche);
@@ -1663,6 +1699,7 @@
     filtresActifs,
     leverFiltre,
     afficherBandeauFiltres,
+    remplacerListe,
     parDate,
     appliquerModeFiche,
     poserLienRetour,
@@ -1990,7 +2027,7 @@
   "use strict";
 
   const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl,
-    memoriserChoix, filtresMemorises, afficherBandeauFiltres, parDate,
+    memoriserChoix, filtresMemorises, afficherBandeauFiltres, remplacerListe, parDate,
     appliquerModeFiche, poserLienRetour, historiquePour, renderHistorique } = globalThis.R3GristViews;
 
   const MCT_TABLE = "Documents_MCT";
@@ -2687,7 +2724,7 @@
     },
     {
       key: "Espace_de_publication", query: "publication", label: "Espace de publication",
-      values: doc => publicationSpace(doc), suggestions: () => ["GEODe", "METEOR", "Site du ministère"]
+      values: doc => publicationSpace(doc), suggestions: () => ["GEODe", "METEOR", "GCIe", "RefLex", "Site du ministère"]
     },
     {
       key: "Impacte_par_ADR_FR", query: "impact", label: "Impact ADR-FR",
@@ -2974,12 +3011,13 @@
   }
 
   function renderDocumentList(documents) {
-    elements.documentList.replaceChildren();
+    const lignes = [];
     elements.portfolioCount.textContent = documents.length.toLocaleString("fr-FR");
     elements.emptyDocuments.hidden = documents.length > 0;
     for (const doc of documents) {
       const button = make("button", "action-item");
       button.type = "button";
+      button.value = doc.id;
       button.classList.toggle("selected", doc.id === state.selectedId);
       button.style.setProperty("--status-color", statusColor(doc));
       button.appendChild(make("span", "action-item-title", doc.Titre || `Document #${doc.id}`));
@@ -2994,8 +3032,9 @@
         synchroniserCurseur(doc.id);
         renderCatalogue();
       });
-      elements.documentList.appendChild(button);
+      lignes.push(button);
     }
+    remplacerListe(elements.documentList, lignes);
   }
 
   // Le bouton est recree a chaque rendu de l'en-tete : fermerEdition rend le
@@ -3158,6 +3197,7 @@
     { key: "No_Edition", label: "N° d’édition", type: "number", step: "1" },
     { key: "No_Version", label: "N° de version", type: "number", step: "1" },
     { key: "Lien", label: "Lien", type: "url", span: 2 },
+    { key: "GCIe", label: "GCIe", type: "bool", span: 2 },
     { key: "Date_de_publication_de_la_derniere_version", label: "Dernière publication", type: "date" },
     { key: "Date_de_la_derniere_revue_du_contenu", label: "Dernière revue du contenu", type: "date" },
     { key: "Impacte_par_ADR_FR", label: "Impacté par l’ADR-FR", type: "choice", options: ["Oui", "A évaluer", "Non"] },
@@ -3165,6 +3205,49 @@
     { key: "Nature_de_l_impact_de_l_ADR_FR", label: "Nature de l’impact ADR-FR", type: "textarea", span: 2 },
     { key: "Description", label: "Description", type: "textarea", span: 2 }
   ];
+
+  const METEOR_EXTERNE = "https://meteor.dsac.aviation-civile.gouv.fr/meteor-externe/";
+  const ERREUR_METEOR = `Lien METEOR : l’adresse doit commencer par ${METEOR_EXTERNE}`;
+
+  // Un lien METEOR pointe toujours vers METEOR externe : l'adresse interne d'une
+  // communication est convertie, une autre page METEOR refusée (null). Les
+  // autres sites passent tels quels.
+  function lienMeteorExterne(lien) {
+    if (!/^https?:\/\/meteor[\w-]*\.dsac\.aviation-civile\.gouv\.fr(?![\w.-])/i.test(lien)) return lien;
+    if (lien.toLowerCase().startsWith(METEOR_EXTERNE)) return lien;
+    const numero = /#communications?\/(\d+)/i.exec(lien)?.[1];
+    return numero ? `${METEOR_EXTERNE}#communication/${numero}` : null;
+  }
+
+  // Un document de GCIe n'a pas de lien : la case vide et grise le champ, et le
+  // rend si on la décoche. Portée et espace sont calculés par Grist.
+  function preparerPublication() {
+    const { control: lien, hint: aideLien } = editorControls.get("Lien");
+    const { control: gcie, hint: aideGcie } = editorControls.get("GCIe");
+    const aide = (noeud, texte) => { noeud.textContent = texte; noeud.hidden = !texte; };
+    let precedent = "";
+    function synchroniser() {
+      if (gcie.checked) {
+        precedent = lien.value;
+        lien.value = "";
+        lien.setCustomValidity("");
+        aide(aideLien, "");
+      } else if (lien.disabled) {
+        lien.value = precedent;
+      }
+      lien.disabled = gcie.checked;
+      aide(aideGcie, gcie.checked ? "Portée : Interne · Espace : GCIe. Le lien est sans objet." : "");
+    }
+    gcie.addEventListener("change", synchroniser);
+    lien.addEventListener("change", () => {
+      const saisi = lien.value.trim();
+      const externe = lienMeteorExterne(saisi);
+      if (externe && externe !== saisi) lien.value = externe;
+      aide(aideLien, externe === null ? ERREUR_METEOR
+        : externe !== saisi ? "Converti en adresse METEOR externe : vérifiez que ce lien ouvre le bon document." : "");
+    });
+    synchroniser();
+  }
 
   let editorControls = null;
   let editorSnapshot = null;
@@ -3198,6 +3281,7 @@
   function openEditor(doc) {
     editorControls = buildEditorGrid(elements.editGrid, editorFields);
     editorSnapshot = fillEditorGrid(editorControls, doc);
+    preparerPublication();
     elements.editTitle.textContent = `Modifier le document ${validScalar(doc.Code) || `#${doc.id}`}`;
     elements.saveEdit.disabled = false;
     elements.saveEdit.textContent = "Enregistrer";
@@ -3249,6 +3333,10 @@
     let update;
     try {
       update = readEditorGrid(editorControls, editorSnapshot);
+      if (update.Lien) {
+        update.Lien = lienMeteorExterne(update.Lien);
+        if (!update.Lien) throw new Error(ERREUR_METEOR);
+      }
     } catch (error) {
       setNotice(`Modification impossible : ${error?.message || error}`, true);
       return;
@@ -3279,7 +3367,7 @@
       // jour, et le focus revient sur son bouton Modifier.
       await loadData();
       fermerEdition();
-      setNotice(`Document #${docId} mis à jour. Le code et l’espace de publication sont recalculés par Grist.`);
+      setNotice(`Document #${docId} mis à jour. Le code, la portée et l’espace de publication sont recalculés par Grist.`);
     } catch (error) {
       setNotice(`Modification impossible : ${error?.message || error}`, true);
     } finally {

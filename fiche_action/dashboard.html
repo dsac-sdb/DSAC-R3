@@ -846,6 +846,7 @@
         </div>
         <div class="panel-heading-actions">
           <strong id="portfolio-count" class="count-badge">—</strong>
+          <button id="copy-list" class="button button-secondary" type="button" title="Copier les actions affichées, avec le lien de chaque fiche">Copier la liste</button>
           <button id="add-action-button" class="button button-secondary" type="button" data-r3-capability="gestionActions">
             <span aria-hidden="true">＋</span> Ajouter une action
           </button>
@@ -1424,6 +1425,7 @@
 
   .portfolio-panel { position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow: auto; padding: 18px 10px 12px; }
   .sticky-heading { position: sticky; z-index: 2; top: -18px; margin: -18px -10px 10px; padding: 18px 18px 12px; border-bottom: 1px solid var(--line); background: var(--r3-surface); }
+  .sticky-heading .button { font-size: 11px; white-space: nowrap; }
   .action-list { display: grid; gap: 7px; }
 
   .action-item {
@@ -1909,9 +1911,9 @@
   const PAGE_MANIFEST = Object.freeze([
     { key: "activity", viewName: "🔔 Activité", label: "Activité", emoji: "🔔", group: "principal", order: 10, capability: "activity" },
     { key: "publications", viewName: "🗞️ Publications", label: "Publications", emoji: "🗞️", group: "principal", order: 20, capability: "publications" },
-    { key: "actions", viewName: "🎯 R3-GEN-L3 • Pilotage des actions", label: "Actions", emoji: "🎯", group: "principal", order: 30, capability: "identified" },
-    { key: "directory", viewName: "🤝 R3-GEN-L2 • Annuaire R3", label: "Annuaire", emoji: "🤝", group: "principal", order: 40, capability: "identified" },
-    { key: "mct", viewName: "📚 R3-GEN-L1 • Documents du MCT", label: "Documents du MCT", emoji: "📚", group: "principal", order: 50, capability: "identified" },
+    { key: "actions", viewName: "🎯 Pilotage des actions", label: "Actions", emoji: "🎯", group: "principal", order: 30, capability: "identified" },
+    { key: "directory", viewName: "🤝 R3-GEN-L2 • Annuaire R3", label: "R3-GEN-L2 • Annuaire", emoji: "🤝", group: "principal", order: 40, capability: "identified" },
+    { key: "mct", viewName: "📚 R3-GEN-L1 • Documents du MCT", label: "R3-GEN-L1 • Documents du MCT", emoji: "📚", group: "principal", order: 50, capability: "identified" },
     { key: "suggestions", viewName: "📬 • Consulter les suggestions", label: "Suggestions", emoji: "📬", group: "principal", order: 60, capability: "identified" },
     { key: "tools", viewName: "🧰 Outils", label: "Outils", emoji: "🧰", group: "principal", order: 70, capability: "identified" },
     { key: "help", viewName: "❓ Aide", label: "Aide", emoji: "❓", group: "principal", order: 80, capability: "identified" },
@@ -1941,9 +1943,15 @@
     return `${apiUrl.origin}${prefix}/doc/${apiMatch[2]}`;
   }
 
+  // Une page garde son identité quand son numéro (« R3-GEN-L3 • ») est ajouté ou
+  // retiré dans Grist : le menu et les liens de retour n'en dépendent pas.
+  function sansNumero(nom) {
+    return String(nom ?? "").replace(/R3-GEN-L\d+ • /, "");
+  }
+
   function viewRefByName(pageName, viewsTable) {
     const viewRefs = rowsFromTable(viewsTable)
-      .filter(row => row.name === pageName)
+      .filter(row => sansNumero(row.name) === sansNumero(pageName))
       .map(row => Number(row.id));
     if (viewRefs.length !== 1) {
       throw new Error(`page ${pageName} absente ou ambiguë dans les métadonnées`);
@@ -2008,7 +2016,7 @@
   function resolveManifest(manifest, viewsTable) {
     const views = rowsFromTable(viewsTable);
     return manifest.map(page => {
-      const matches = views.filter(view => view.name === page.viewName);
+      const matches = views.filter(view => sansNumero(view.name) === sansNumero(page.viewName));
       if (matches.length === 1) return { ...page, status: "resolved", viewRef: Number(matches[0].id) };
       return { ...page, status: matches.length ? "ambiguous" : "missing", viewRef: null };
     });
@@ -2180,6 +2188,35 @@
     ]));
   }
 
+  // Met à jour une liste sans la vider : vidée, elle perdrait son défilement à
+  // chaque clic. Mêmes fiches dans le même ordre : seules les lignes changées
+  // sont remplacées. Sinon (filtre, tri), la liste est refaite et la ligne
+  // sélectionnée garde sa place à l'écran si elle y était. `value` porte le Row ID.
+  function remplacerListe(liste, lignes) {
+    const avant = [...liste.children];
+    if (avant.length === lignes.length && lignes.every((ligne, i) => ligne.value === avant[i].value)) {
+      lignes.forEach((ligne, i) => {
+        // La sélection n'est qu'une classe : la poser sur la ligne en place garde
+        // le focus et sa hauteur mesurée (`content-visibility`), sans à-coup.
+        avant[i].className = ligne.className;
+        if (avant[i].isEqualNode?.(ligne)) return;
+        const focus = document.activeElement === avant[i];
+        liste.replaceChild(ligne, avant[i]);
+        if (focus) ligne.focus({ preventScroll: true });
+      });
+      return;
+    }
+    const panneau = liste.closest?.(".portfolio-panel");
+    const choisie = lignes.find(ligne => ligne.classList.contains?.("selected"));
+    const ancienne = panneau && choisie && avant.find(ligne => ligne.value === choisie.value);
+    const y = ancienne?.getBoundingClientRect().top;
+    const cadre = panneau?.getBoundingClientRect();
+    liste.replaceChildren(...lignes);
+    if (ancienne && y >= cadre.top && y <= cadre.bottom) {
+      panneau.scrollTop += choisie.getBoundingClientRect().top - y;
+    }
+  }
+
   // Comparaison de dates (ou d'epochs) : les valeurs absentes en dernier.
   function parDate(gauche, droite) {
     const a = gauche == null || gauche === "" ? NaN : Number(gauche);
@@ -2302,6 +2339,7 @@
     filtresActifs,
     leverFiltre,
     afficherBandeauFiltres,
+    remplacerListe,
     parDate,
     appliquerModeFiche,
     poserLienRetour,
@@ -2628,13 +2666,13 @@
 // Chargé uniquement par la spec `fiche_action.json`, avant `action-dashboard.js`.
 // Le même widget sert la page de pilotage et la page fiche ; ce drapeau est la
 // seule différence entre les deux, et il évite d'entretenir deux rendus.
-globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
+globalThis.R3ModeFiche = { retour: "🎯 Pilotage des actions" };
 
 (() => {
   "use strict";
 
   const { documentBaseFromApi, viewRefByName, resolvePermalinkTarget, recordPermalink, pageUrl,
-    memoriserChoix, filtresMemorises, filtresActifs, afficherBandeauFiltres, parDate,
+    memoriserChoix, filtresMemorises, filtresActifs, afficherBandeauFiltres, remplacerListe, parDate,
     appliquerModeFiche, poserLienRetour, historiquePour, renderHistorique } = globalThis.R3GristViews;
 
   // La page fiche est la cible des permaliens : elle n'a qu'un contrat, afficher
@@ -2695,6 +2733,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     subactionProgressTrack: document.getElementById("subaction-progress-track"),
     subactionHelp: document.getElementById("subaction-help"),
     addAction: document.getElementById("add-action-button"),
+    copyList: document.getElementById("copy-list"),
     subactionList: document.getElementById("subaction-list"),
     emptySubactions: document.getElementById("empty-subactions"),
     detailColumn: document.getElementById("detail-column"),
@@ -4105,17 +4144,72 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       : "Identité Grist non résolue : les filtres personnels sont indisponibles.";
   }
 
+  // La liste en deux formats : tableau avec liens (Outlook, Word, Excel) et texte.
+  function tableauActions(actions, lienDe) {
+    const html = texte => String(texte).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    const entetes = ["N°", "Titre", "Avancement", "Échéance finale"];
+    const lignes = actions.map(action => [
+      `#${action.id}`,
+      String(action.Titre || "").replace(/\s+/g, " ").trim(),
+      referenceLabel(action.Avancement) || "",
+      formatDate(action.Echeance_finale) || ""
+    ]);
+    const rang = (balise, cellules) => `<tr>${cellules.map(c => `<${balise}>${c}</${balise}>`).join("")}</tr>`;
+    return {
+      texte: [entetes, ...lignes].map(ligne => ligne.join("\t")).join("\n"),
+      html: `<table border="1">${rang("th", entetes)}${lignes.map((ligne, i) => rang("td", [
+        `<a href="${html(lienDe(actions[i].id))}">${html(ligne[0])}</a>`, ...ligne.slice(1).map(html)
+      ])).join("")}</table>`
+    };
+  }
+
+  // Par l'évènement « copy » : navigator.clipboard est souvent bloqué dans
+  // l'iframe du widget, et lui seul sait sinon poser du HTML.
+  async function copierListe() {
+    const actions = filteredActions();
+    if (!actions.length) {
+      setNotice("Aucune action à copier dans la sélection courante.", true);
+      return;
+    }
+    let pose = false;
+    try {
+      const cible = await getPermalinkTarget();
+      const { html, texte } = tableauActions(actions, id => recordPermalink(cible, id));
+      const poser = event => {
+        event.clipboardData.setData("text/html", html);
+        event.clipboardData.setData("text/plain", texte);
+        event.preventDefault();
+        pose = true;
+      };
+      document.addEventListener("copy", poser);
+      try {
+        document.execCommand("copy");
+      } finally {
+        document.removeEventListener("copy", poser);
+      }
+      if (!pose) throw new Error("copie refusée par le navigateur");
+    } catch (error) {
+      setNotice(`Copie de la liste impossible : ${error?.message || error}`, true);
+      return;
+    }
+    const s = actions.length > 1 ? "s" : "";
+    elements.copyList.textContent = "Copié ✓";
+    window.setTimeout(() => { elements.copyList.textContent = "Copier la liste"; }, 1500);
+    setNotice(`${actions.length} action${s} copiée${s} dans le presse-papiers.`);
+  }
+
   function metaValue(text) {
     return text || "Non renseigné";
   }
 
   function renderActionList(actions) {
-    elements.actionList.replaceChildren();
+    const lignes = [];
     elements.portfolioCount.textContent = actions.length.toLocaleString("fr-FR");
     elements.emptyActions.hidden = actions.length > 0;
     for (const action of actions) {
       const button = make("button", "action-item");
       button.type = "button";
+      button.value = action.id;
       button.classList.toggle("selected", action.id === state.selectedActionId);
       button.style.setProperty("--status-color", statusColor(action));
       const head = make("span", "action-item-head");
@@ -4145,8 +4239,9 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
         synchroniserCurseur(action.id);
         renderDashboard();
       });
-      elements.actionList.appendChild(button);
+      lignes.push(button);
     }
+    remplacerListe(elements.actionList, lignes);
   }
 
   function pill(text, className = "") {
@@ -6631,6 +6726,10 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
   elements.partyFilter.addEventListener("input", filtresGardes.sauver);
   elements.refresh.addEventListener("click", loadData);
   elements.addAction.addEventListener("click", () => openActionCreator());
+  elements.copyList.addEventListener("click", copierListe);
+  // L'adresse des fiches se lit dans Grist : prête avant le clic, sans quoi le
+  // navigateur peut juger la copie trop éloignée du geste et la refuser.
+  elements.copyList.addEventListener("pointerenter", () => { getPermalinkTarget().catch(() => {}); });
   elements.editForm.addEventListener("submit", submitEditor);
   elements.editForm.elements.prochaine_mode.addEventListener("change",
     () => appliquerModeProchaine(elements.editForm.elements));
