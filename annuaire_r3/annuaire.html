@@ -3317,6 +3317,7 @@
       ["Processus", chipValues(agent.Tous_processus ? ["Tous processus"] : refLabels(agent.Processus))],
       ["Fonction", textValueNode(agent.Fonction)],
       ["Encadrement", chipValues(refLabels(agent.Encadrement))],
+      ...(agent.Delegation_actions === true ? [["Actions", make("span", "", "Gère les actions de son service")]] : []),
       ["Statut", make("span", "", isActive(agent) ? "Actif" : "Inactif")]
     ]));
     elements.detailGroups.appendChild(infoGroup("Qualification", [
@@ -3444,6 +3445,7 @@
     { key: "Tous_processus", label: "Tous processus", type: "bool", verrou: "rattachement" },
     { key: "Licence", label: "Licence", type: "ref", options: () => referencesFor("Licence"), emptyLabel: "— Aucune licence —", span: 2 },
     { key: "Encadrement", label: "Encadrement", type: "reflist", options: () => referencesFor("Encadrement"), verrou: "habilitant" },
+    { key: "Delegation_actions", label: "Peut gérer les actions de son service", type: "bool", verrou: "habilitant" },
     { key: "Membres_d_un_reseau", label: "Réseaux", type: "reflist", options: () => referencesFor("Réseau") },
     { key: "Correspondant_Evenements", label: "Correspondant Évènements", type: "choicelist", options: ["Titulaire", "Suppléant"] },
     { key: "Administrateur_METEOR", label: "Administrateur METEOR", type: "bool" },
@@ -3474,6 +3476,20 @@
   function syncTrainerFields() {
     const trainer = editorControls.get("Formateur_Evaluateur").control.checked === true;
     TRAINER_ONLY.forEach(key => { editorControls.get(key).wrapper.hidden = !trainer; });
+  }
+
+  // La délégation vaut pour un service : elle ne suit pas l'agent dans un autre.
+  // La case se décoche sous les yeux de qui change le service, et se recoche au besoin.
+  function preparerDelegation(agent) {
+    const { control, hint } = editorControls.get("Delegation_actions");
+    const service = editorControls.get("Service").control;
+    if (!agent) return;
+    service.addEventListener("change", () => {
+      if (!control.checked || Number(service.value) === Number(agent.Service)) return;
+      control.checked = false;
+      hint.hidden = false;
+      hint.textContent = "Décochée : le service change. Recochez-la si l’agent doit gérer les actions de son nouveau service.";
+    });
   }
 
   function formatBytes(size) {
@@ -3694,6 +3710,7 @@
       [...editorControls.get("Processus").control.options]
         .forEach(option => { option.selected = siens.has(option.value); });
     }
+    preparerDelegation(agent);
     syncTrainerFields();
     editorControls.get("Formateur_Evaluateur").control.addEventListener("change", syncTrainerFields);
     elements.editTitle.textContent = agent ? `Modifier — ${displayName(agent)}` : "Ajouter un agent";

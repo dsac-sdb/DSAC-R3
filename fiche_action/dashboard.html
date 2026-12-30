@@ -926,7 +926,7 @@
             </select>
           </label>
         <div class="edit-field">
-          <label for="edit-responsable">Responsable</label>
+          <label for="edit-responsable">Responsable <b>*</b></label>
           <div id="edit-responsable-autocomplete" class="autocomplete agent-single-input">
             <div id="edit-responsable-avatar" class="agent-selected-avatar" hidden></div>
             <input id="edit-responsable" name="responsable" type="text" autocomplete="off"
@@ -992,7 +992,7 @@
           <label class="case-tous-services"><input name="tous_services" type="checkbox" /> Tous les services</label>
           <fieldset name="visibilite" class="cases-perimetre" aria-labelledby="edit-visibilite-label"></fieldset>
           <small>« Tous les services » : action du processus entier, tenue par ses services pilotes. Sinon, au moins un service.</small>
-          <small id="edit-perimetre-verrou" class="perimetre-verrou" hidden>🔒 Visibilité et processus ne sont modifiables que par un encadrant ou un service pilote.</small>
+          <small id="edit-perimetre-verrou" class="perimetre-verrou" hidden>🔒 Visibilité et processus ne sont modifiables que par qui gère les actions du service, ou par un service pilote.</small>
         </div>
           <div class="edit-field">
             <span id="edit-processus-label">Processus <b>*</b></span>
@@ -1802,7 +1802,10 @@
 
   /* Une sous-action close ou abandonnée doit se voir d'un coup d'œil : ligne
      grisée, texte barré, pastille pleine. */
-  .subaction-row { grid-template-columns: auto minmax(0, 1fr) minmax(150px, auto) minmax(120px, auto); }
+  .subaction-row { grid-template-columns: auto minmax(0, 1fr) minmax(150px, auto) minmax(120px, auto) auto; }
+  .subaction-edit { padding: 10px 12px; border: 1px solid var(--r3-border-strong); background: var(--r3-surface); }
+  .subaction-edit .subaction-table { width: 100%; }
+  .subaction-edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
   .subaction-row.is-closed { background: var(--r3-surface-muted); }
   .subaction-row.is-closed .subaction-owner, .subaction-row.is-closed .subaction-deadline { opacity: .7; }
   .subaction-row .pill-status { gap: 4px; }
@@ -1812,9 +1815,9 @@
   .subaction-row.statut-abandonne .pill-status::before { content: "⊘"; }
 
   .subaction-table { width: calc(100% - 24px); table-layout: fixed; border-collapse: collapse; }
-  .subaction-table th:nth-child(2) { width: 27%; }
-  .subaction-table th:nth-child(3) { width: 126px; }
-  .subaction-table th:nth-child(4) { width: 86px; }
+  .subaction-table :is(th, .subaction-edit td):nth-child(2) { width: 27%; }
+  .subaction-table :is(th, .subaction-edit td):nth-child(3) { width: 126px; }
+  .subaction-table :is(th, .subaction-edit td):nth-child(4) { width: 86px; }
   .subaction-table th:nth-child(5) { width: 28px; }
   .subaction-table th { padding: 4px 6px; color: var(--muted); font-size: 11px; font-weight: 600; text-align: left; }
   .subaction-table td { padding: 3px 6px 3px 0; vertical-align: middle; }
@@ -2767,6 +2770,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     editingId: null,
     creatingAction: false,
     edition: false,
+    sousEdition: null,
     permalinkTarget: null,
     initialized: false,
     loading: false,
@@ -2803,6 +2807,14 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     return Boolean(shell?.capabilities?.realOwner && !shell.agentId);
   }
 
+  // Miroir de la règle : le responsable d'une sous-action la modifie, sans en
+  // créer ni en supprimer, et sans toucher au reste de l'action.
+  function canEditSousAction(sous) {
+    const shell = globalThis.R3AppShell;
+    return Boolean(shell?.capabilities?.active && shell.agentId)
+      && Number(validScalar(sous?.Responsable)) === Number(shell.agentId);
+  }
+
   // Miroir des règles d'accès. « Tous les services » : l'action est celle du
   // processus entier, ses rédacteurs sont ceux des services pilotes.
   function canEditPerimetre(action) {
@@ -2836,6 +2848,14 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       const vue = verraitAction(agent, perimetre);
       return !vue.service || !vue.processus;
     });
+  }
+
+  function perimetreAction(action) {
+    return action ? {
+      tousServices: Boolean(action.Tous_services),
+      visibilite: refListIds(action.Visibilite).map(Number),
+      processus: refListIds(action.Processus).map(Number)
+    } : null;
   }
 
   function perimetreSaisi() {
@@ -4811,6 +4831,22 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     return state.sousActionsParAction.get(Number(actionId)) || [];
   }
 
+  function actionDe(sous) {
+    return state.actions.find(action => action.id === Number(validScalar(sous?.Action))) || null;
+  }
+
+  // Sans voir l'action, le responsable ne serait ni prévenu ni en mesure de
+  // modifier sa sous-action. Une situation déjà là (agent muté depuis) ne bloque
+  // pas l'enregistrement d'autre chose.
+  function refusResponsableSousAction(agent, perimetre, avant, perimetreAvant) {
+    if (!agent || !horsPerimetre([agent], perimetre).length) return "";
+    if (avant && Number(validScalar(avant.Responsable)) === Number(agent.id)
+      && horsPerimetre([agent], perimetreAvant).length) return "";
+    const vue = verraitAction(agent, perimetre);
+    const manques = [vue.service ? "" : "son service", vue.processus ? "" : "un de ses processus"].filter(Boolean).join(" et ");
+    return `${nomEtService(agent)} ne verrait pas l’action. Ajoutez-y ${manques}, ou choisissez quelqu’un d’autre.`;
+  }
+
   // Ouvertes d'abord, puis par echeance croissante, les sans-echeance en dernier.
   function trierSousActions(liste) {
     const echeance = sous => Number(sous.Echeance) || Number.POSITIVE_INFINITY;
@@ -4889,8 +4925,16 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       : "";
     elements.subactionProgress.style.width = `${liste.length ? Math.round(fermees / liste.length * 100) : 0}%`;
     elements.subactionProgressTrack.hidden = !liste.length;
-    elements.subactionHelp.hidden = !canEditAction(action);
+    const editable = canEditAction(action);
+    elements.subactionHelp.hidden = !editable;
+    // Le brouillon d'une sous-action survit à un nouveau rendu de sa fiche, pas
+    // au passage à une autre.
+    if (state.sousEdition && state.sousEdition.actionId !== action.id) basculerSousEdition(null);
     for (const sous of liste) {
+      if (state.sousEdition?.id === Number(sous.id)) {
+        elements.subactionList.appendChild(state.sousEdition.form);
+        continue;
+      }
       const row = make("div", "subaction-row");
       row.classList.toggle("is-closed", !estOuverte(sous));
       if (sous.Statut) row.classList.add(`statut-${normalize(sous.Statut)}`);
@@ -4909,15 +4953,87 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
         sous.Echeance ? `Échéance ${formatDate(sous.Echeance)}` : "Sans échéance");
       echeance.classList.toggle("is-overdue", echeanceDepassee(sous));
       row.appendChild(echeance);
+      // Qui peut modifier l'action passe par son formulaire, sous-actions comprises.
+      if (!editable && !state.sousEdition && canEditSousAction(sous)) {
+        const modifier = make("button", "button button-secondary", "Modifier");
+        modifier.type = "button";
+        modifier.setAttribute("aria-label", `Modifier la sous-action : ${validScalar(sous.Description) || `#${sous.id}`}`);
+        modifier.addEventListener("click", () => ouvrirSousAction(action, sous));
+        row.appendChild(modifier);
+      }
       elements.subactionList.appendChild(row);
     }
   }
 
+  // --- Sous-action modifiée par son responsable, hors de l'action ----------
+  // Même ligne de saisie et mêmes contrôles que dans l'éditeur de l'action. Liste
+  // et filtres deviennent inertes, comme pour toute édition sur place.
+  function basculerSousEdition(edition) {
+    state.sousEdition = edition;
+    for (const zone of [elements.portfolioPanel, elements.filtersPanel]) zone.inert = Boolean(edition);
+    afficherSaisieCommentaire();
+  }
+
+  function ouvrirSousAction(action, sous) {
+    if (state.edition || state.sousEdition || state.saving) return;
+    const form = make("form", "subaction-edit");
+    form.noValidate = true;
+    const table = make("table", "subaction-table");
+    const corps = make("tbody");
+    table.appendChild(corps);
+    form.appendChild(table);
+    const ligne = ajouterLigneSousAction(sous, corps);
+    const barre = make("div", "subaction-edit-actions");
+    const annuler = make("button", "button button-secondary", "Annuler");
+    annuler.type = "button";
+    annuler.addEventListener("click", () => { basculerSousEdition(null); renderSubactions(action); });
+    const enregistrer = make("button", "button button-primary", "Enregistrer");
+    enregistrer.type = "submit";
+    barre.appendChild(annuler);
+    barre.appendChild(enregistrer);
+    form.appendChild(barre);
+    form.addEventListener("submit", event => enregistrerSousAction(event, action.id, sous, corps, enregistrer));
+    basculerSousEdition({ id: Number(sous.id), actionId: action.id, form });
+    renderSubactions(action);
+    ligne.champs.description.focus();
+  }
+
+  async function enregistrerSousAction(event, actionId, sous, corps, bouton) {
+    event.preventDefault();
+    if (state.saving) return;
+    let plan;
+    try {
+      plan = planSousActions(actionId, [sous], lireSousActionsEditeur(corps));
+    } catch (error) {
+      setNotice(`Modification impossible : ${error?.message || error}`, true);
+      return;
+    }
+    state.saving = true;
+    bouton.disabled = true;
+    try {
+      // Un seul lot, trace et commentaire compris : écrire une sous-action
+      // recalcule Contributeurs_actifs et peut recharger l'iframe.
+      const histo = actionHistorique(plan.traces);
+      const lot = [...plan.ecritures, ...commentaireSaisi(actionId), ...(histo ? [histo] : [])];
+      if (lot.length) await grist.docApi.applyUserActions(lot);
+      elements.parentCommentForm.elements.contenu.value = "";
+      basculerSousEdition(null);
+      await loadData();
+      setNotice(lot.length ? "Sous-action mise à jour." : "Aucune modification.");
+    } catch (error) {
+      setNotice(`Modification impossible : ${error?.message || error}`, true);
+    } finally {
+      state.saving = false;
+      bouton.disabled = false;
+    }
+  }
+
   // --- Sous-actions dans l'éditeur de l'action ---------------------------
-  // Elles ne s'éditent qu'avec l'action et partent dans son lot : écrire une
+  // Elles s'éditent avec l'action et partent dans son lot : écrire une
   // sous-action seule recalcule Contributeurs_actifs et recharge l'iframe, ce
   // qui tuerait le brouillon de l'action ouvert à côté.
-  function ajouterLigneSousAction(sous = null) {
+  // `corps` : tableau du responsable de la sous-action, qui ne la retire pas.
+  function ajouterLigneSousAction(sous = null, corps = elements.editSubactions) {
     const row = make("tr");
     row.sousId = sous ? Number(sous.id) : null;
     row.original = sous;
@@ -4944,7 +5060,8 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     const enveloppe = make("div", "autocomplete agent-single-input");
     row.children[1].replaceChildren(enveloppe);
     [avatar, responsable, menu].forEach(noeud => enveloppe.appendChild(noeud));
-    setupResponsibleAutocomplete(responsable, menu, avatar, enveloppe);
+    setupResponsibleAutocomplete(responsable, menu, avatar, enveloppe,
+      corps === elements.editSubactions ? perimetreSaisi : () => perimetreAction(actionDe(sous)));
     // Une ligne neuve part sur le responsable de l'action, à réaffecter au besoin.
     const porteur = agentSaisi(elements.editForm.elements.responsable);
     setResponsibleSelection(sous ? validScalar(sous.Responsable) : porteur && activeAgent(porteur) ? porteur.id : null, responsable);
@@ -4955,12 +5072,14 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     const statut = cellule(make("select"), "Statut de la sous-action");
     STATUTS_SOUS_ACTION.forEach(valeur => addOption(statut, valeur, valeur));
     statut.value = STATUTS_SOUS_ACTION.includes(sous?.Statut) ? sous.Statut : "Ouvert";
-    const retirer = cellule(make("button", "resource-remove", "×"), "Retirer la sous-action");
-    retirer.title = "Retirer la sous-action";
-    retirer.type = "button";
-    retirer.addEventListener("click", () => row.remove());
+    if (corps === elements.editSubactions) {
+      const retirer = cellule(make("button", "resource-remove", "×"), "Retirer la sous-action");
+      retirer.title = "Retirer la sous-action";
+      retirer.type = "button";
+      retirer.addEventListener("click", () => row.remove());
+    }
     row.champs = { description, responsable, echeance, statut };
-    elements.editSubactions.appendChild(row);
+    corps.appendChild(row);
     return row;
   }
 
@@ -4978,9 +5097,9 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
 
   // Une ligne neuve laissée telle quelle est ignorée ; une ligne existante vidée de sa
   // description est refusée — on la retire par son bouton.
-  function lireSousActionsEditeur() {
+  function lireSousActionsEditeur(corps = elements.editSubactions) {
     const brouillons = [];
-    for (const row of [...elements.editSubactions.children]) {
+    for (const row of [...corps.children]) {
       const { description, responsable, echeance, statut } = row.champs;
       description.setCustomValidity("");
       responsable.setCustomValidity("");
@@ -5014,6 +5133,14 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
         controle.reportValidity();
         const noms = manquants.map(champ => LIBELLES_SOUS_ACTION[champ].toLowerCase()).join(" et ");
         throw new Error(`Sous-action « ${texte} » : ${noms} obligatoire${manquants.length > 1 ? "s" : ""} tant qu’elle reste ouverte.`);
+      }
+      const mere = actionDe(row.original);
+      const refus = brouillon.Statut === "Ouvert" && refusResponsableSousAction(agent,
+        corps === elements.editSubactions ? perimetreSaisi() : perimetreAction(mere), row.original, perimetreAction(mere));
+      if (refus) {
+        responsable.setCustomValidity(refus);
+        responsable.reportValidity();
+        throw new Error(`Sous-action « ${texte} » : ${refus}`);
       }
       brouillons.push({ id, ...brouillon });
     }
@@ -5184,19 +5311,29 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
 
   function afficherSaisieCommentaire() {
     elements.parentCommentForm.hidden = !(state.edition || canComment());
-    elements.postComment.hidden = state.edition;
+    elements.postComment.hidden = Boolean(state.edition || state.sousEdition);
     elements.commentLabel.textContent = state.edition
       ? "Nouveau commentaire — enregistré avec l’action"
-      : "Nouveau commentaire";
+      : state.sousEdition ? "Nouveau commentaire — enregistré avec la sous-action" : "Nouveau commentaire";
+  }
+
+  // Écriture du commentaire en cours de saisie, à joindre à un lot.
+  function commentaireSaisi(actionId) {
+    const contenu = elements.parentCommentForm.elements.contenu.value.trim();
+    return contenu ? [["AddRecord", "Actions_commentaires", null, {
+      Action_concernee: actionId,
+      Contenu: contenu,
+      Citations: ["L", ...commentCitations(contenu)]
+    }]] : [];
   }
 
   async function publierCommentaire(event) {
     event.preventDefault();
-    if (state.edition || state.saving) return;
+    if (state.edition || state.sousEdition || state.saving) return;
     const champ = elements.parentCommentForm.elements.contenu;
-    const contenu = champ.value.trim();
     const actionId = state.selectedActionId;
-    if (!contenu || !actionId) {
+    const ecritures = commentaireSaisi(actionId);
+    if (!ecritures.length || !actionId) {
       setNotice("Le commentaire est vide.", true);
       return;
     }
@@ -5204,11 +5341,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     elements.postComment.disabled = true;
     try {
       // Une seule écriture, donc insécable même si Grist recharge l'iframe.
-      await grist.docApi.applyUserActions([["AddRecord", "Actions_commentaires", null, {
-        Action_concernee: actionId,
-        Contenu: contenu,
-        Citations: ["L", ...commentCitations(contenu)]
-      }]]);
+      await grist.docApi.applyUserActions(ecritures);
       champ.value = "";
       await loadData();
       setNotice("Commentaire publié.");
@@ -5388,7 +5521,17 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     menu.children[activeIndex]?.scrollIntoView({ block: "nearest" });
   }
 
-  function setupResponsibleAutocomplete(input, menu, avatar, wrapper) {
+  // Un collègue écarté sans un mot passerait pour absent de l'annuaire.
+  function noteHorsPerimetre(exclus, input) {
+    if (!input.value.trim() || !exclus.size) return null;
+    const noms = [...exclus].slice(0, 3).map(nomEtService).join(" ; ");
+    return make("small", "autocomplete-note",
+      `Ne ${exclus.size > 1 ? "voient" : "voit"} pas l’action : ${noms}${exclus.size > 3 ? ` et ${exclus.size - 3} autres` : ""}`);
+  }
+
+  // `perimetre` : qui verrait l'action. Sans lui (responsable de l'action), tous
+  // sont proposés, et refusPerimetre tranche à l'enregistrement.
+  function setupResponsibleAutocomplete(input, menu, avatar, wrapper, perimetre = () => null) {
     input.agentAvatarNode = avatar;
     input.agentWrapperNode = wrapper;
     let matches = [];
@@ -5406,11 +5549,15 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       const selectedId = Number(input.agentSelectedId) || null;
       const selected = state.agents.get(selectedId);
       const exactSelection = selected && agentSaisi(input) === selected;
-      matches = agentCandidates(exactSelection ? "" : input.value, selectedId ? [selectedId] : []).slice(0, 10);
+      const candidats = agentCandidates(exactSelection ? "" : input.value, selectedId ? [selectedId] : []);
+      const exclus = new Set(horsPerimetre(candidats, perimetre()));
+      matches = candidats.filter(agent => !exclus.has(agent)).slice(0, 10);
       activeIndex = matches.length ? 0 : -1;
       menu.replaceChildren(...matches.map(agent => agentOption(agent, choose)));
-      menu.hidden = !matches.length;
-      input.setAttribute("aria-expanded", matches.length ? "true" : "false");
+      const note = exactSelection ? null : noteHorsPerimetre(exclus, input);
+      if (note) menu.appendChild(note);
+      menu.hidden = !matches.length && !note;
+      input.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
       syncAutocompleteActive(menu, activeIndex);
     }
 
@@ -5425,7 +5572,9 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     // s'il ne désigne qu'une personne, elle est retenue en quittant le champ.
     input.addEventListener("blur", () => {
       if (input.value.trim() && !input.agentSelectedId) {
-        const candidats = agentCandidates(input.value);
+        const trouves = agentCandidates(input.value);
+        const exclus = new Set(horsPerimetre(trouves, perimetre()));
+        const candidats = trouves.filter(agent => !exclus.has(agent));
         const agent = agentSaisi(input) || (candidats.length === 1 ? candidats[0] : null);
         if (agent) setResponsibleSelection(agent.id, input);
       }
@@ -5477,14 +5626,9 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
       matches = candidats.filter(agent => !exclus.has(agent)).slice(0, 10);
       activeIndex = matches.length ? 0 : -1;
       menu.replaceChildren(...matches.map(agent => agentOption(agent, choose)));
-      // Un collègue écarté sans un mot passerait pour absent de l'annuaire.
-      const signaler = Boolean(input.value.trim()) && exclus.size > 0;
-      if (signaler) {
-        const noms = [...exclus].slice(0, 3).map(nomEtService).join(" ; ");
-        menu.appendChild(make("small", "autocomplete-note",
-          `Ne ${exclus.size > 1 ? "voient" : "voit"} pas l’action : ${noms}${exclus.size > 3 ? ` et ${exclus.size - 3} autres` : ""}`));
-      }
-      menu.hidden = !matches.length && !signaler;
+      const note = noteHorsPerimetre(exclus, input);
+      if (note) menu.appendChild(note);
+      menu.hidden = !matches.length && !note;
       input.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
       syncAutocompleteActive(menu, activeIndex);
     }
@@ -6108,11 +6252,17 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
     const fields = elements.editForm.elements;
     const title = fields.titre.value.trim();
     if (!title) throw new Error("Le titre est obligatoire.");
+    const responsable = agentRef(fields.responsable, "Le responsable");
+    if (!responsable) {
+      fields.responsable.setCustomValidity("Une action a toujours un responsable.");
+      fields.responsable.reportValidity();
+      throw new Error("le responsable est obligatoire.");
+    }
     return {
       Titre: title,
       Description: fields.description.value.trim() || null,
       Avancement: fields.avancement.value ? Number(fields.avancement.value) : null,
-      Responsable: agentRef(fields.responsable, "Le responsable"),
+      Responsable: responsable,
       Priorite: fields.priorite.value || null,
       Estimation_charge: fields.charge.value ? Number(fields.charge.value) : null,
       Instance_de_pilotage: fields.instance_pilotage.value ? Number(fields.instance_pilotage.value) : null,
@@ -6222,14 +6372,7 @@ globalThis.R3ModeFiche = { retour: "🎯 R3-GEN-L3 • Pilotage des actions" };
         const ecritureAction = ["UpdateRecord", "Actions", actionId, update];
         const lot = [...creationsEtiquettes(), ...(cede
           ? [...sousActions.ecritures, ecritureAction] : [ecritureAction, ...sousActions.ecritures])];
-        const commentaire = elements.parentCommentForm.elements.contenu.value.trim();
-        if (commentaire) {
-          lot.push(["AddRecord", "Actions_commentaires", null, {
-            Action_concernee: actionId,
-            Contenu: commentaire,
-            Citations: ["L", ...commentCitations(commentaire)]
-          }]);
-        }
+        lot.push(...commentaireSaisi(actionId));
         const histo = actionHistorique([
           ...lignesHistorique(actionId, state.editingSnapshot, update),
           ...sousActions.traces
