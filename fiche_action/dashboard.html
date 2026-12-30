@@ -990,7 +990,7 @@
               <summary class="resource-editor-heading">
                 <div>
                   <span>Sous-actions</span>
-                  <small>Enregistrées avec l’action, en un seul lot.</small>
+                  <small>Enregistrées avec l’action.</small>
                 </div>
                 <button id="add-subaction-row" class="button button-secondary" type="button">Ajouter une sous-action</button>
               </summary>
@@ -999,7 +999,6 @@
                 <tbody id="edit-subactions"></tbody>
               </table>
             </details>
-            <p id="edit-subactions-later" class="volet-aide" hidden>Les sous-actions s’ajoutent une fois l’action créée.</p>
           </div>
           <div class="fiche-proprietes">
         <div class="edit-field">
@@ -2824,8 +2823,6 @@ globalThis.R3ModeFiche = { retour: "🎯 Pilotage des actions" };
     filtersPanel: document.getElementById("filters-panel"),
     commentsPanel: document.getElementById("comments-panel"),
     editSubactions: document.getElementById("edit-subactions"),
-    editSubactionsBlock: document.getElementById("edit-subactions-block"),
-    editSubactionsLater: document.getElementById("edit-subactions-later"),
     addSubactionRow: document.getElementById("add-subaction-row"),
     parentCommentCount: document.getElementById("parent-comment-count"),
     parentComments: document.getElementById("parent-comments"),
@@ -6114,8 +6111,6 @@ globalThis.R3ModeFiche = { retour: "🎯 Pilotage des actions" };
     elements.editDialogTitle.textContent = "Modification de l’action";
     elements.editSubactions.replaceChildren();
     trierSousActions(sousActionsDe(action.id)).forEach(sous => ajouterLigneSousAction(sous));
-    elements.editSubactionsBlock.hidden = false;
-    elements.editSubactionsLater.hidden = true;
     const fields = elements.editForm.elements;
     fields.titre.value = validScalar(action.Titre) || "";
     fields.description.value = validScalar(action.Description) || "";
@@ -6217,11 +6212,7 @@ globalThis.R3ModeFiche = { retour: "🎯 Pilotage des actions" };
       : "Création — l’action n’existe qu’une fois créée.";
     elements.editDialogTitle.textContent = modele ? "Dupliquer l’action" : "Nouvelle action";
     elements.editForm.reset();
-    // Une action neuve reçoit ses sous-actions après coup ; une copie les
-    // apporte, et les écrit dès que l'action a son Row ID.
     elements.editSubactions.replaceChildren();
-    elements.editSubactionsBlock.hidden = !modele;
-    elements.editSubactionsLater.hidden = Boolean(modele);
     const fields = elements.editForm.elements;
     // Départ sur son propre service : ouvrir à tous est un choix, pas un oubli.
     fields.tous_services.checked = false;
@@ -6609,14 +6600,14 @@ globalThis.R3ModeFiche = { retour: "🎯 Pilotage des actions" };
         jouerCarillon();
       }
       // La creation reste en deux temps : les regles des sous-actions lisent le
-      // perimetre de l'action, qui doit exister. Copie : sous-actions et traces
-      // partent ensemble.
+      // perimetre de l'action, qui doit exister. Sous-actions et traces partent
+      // ensemble.
       let trace = "";
-      const copiees = creating ? planSousActions(savedId, [], brouillons) : null;
-      if (copiees?.ecritures.length) {
+      const neuves = creating ? planSousActions(savedId, [], brouillons) : null;
+      if (neuves?.ecritures.length) {
         nonEcrit = "sous-actions et pièces jointes non créées";
-        await grist.docApi.applyUserActions([...copiees.ecritures,
-          actionHistorique([...lignesHistorique(savedId, null, update), ...copiees.traces])]);
+        await grist.docApi.applyUserActions([...neuves.ecritures,
+          actionHistorique([...lignesHistorique(savedId, null, update), ...neuves.traces])]);
         nonEcrit = "pièces jointes non synchronisées";
       } else if (creating) trace = await tracer(savedId, null, update);
       resources ??= await syncActionResources(savedId, resourceDrafts);
