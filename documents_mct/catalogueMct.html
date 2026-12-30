@@ -799,7 +799,12 @@
           <span class="section-number">SÉLECTION</span>
           <h2 id="portfolio-title">Documents</h2>
         </div>
-        <strong id="portfolio-count" class="count-badge">—</strong>
+        <div class="panel-heading-actions">
+          <strong id="portfolio-count" class="count-badge">—</strong>
+          <button id="add-document-button" class="button button-primary" type="button" data-r3-capability="gestionMct" hidden>
+            <span aria-hidden="true">＋</span> Ajouter un document
+          </button>
+        </div>
         <label class="tri-liste">Trier par
           <select id="sort-select">
             <option value="code">Code</option>
@@ -836,7 +841,7 @@
         <div id="edit-grid" class="edit-grid"></div>
       </form>
 
-      <section class="panel subactions-panel" aria-labelledby="related-title">
+      <section id="related-panel" class="panel subactions-panel" aria-labelledby="related-title">
         <div class="panel-heading">
           <div>
             <span class="section-number">PILOTAGE</span>
@@ -1129,6 +1134,7 @@
   .section-number { color: var(--blue); }
   .count-badge { min-width: 28px; padding: 5px 8px; border-radius: 2px; background: var(--blue-soft); color: var(--blue); font-size: 11px; text-align: center; }
   .panel-heading-actions { display: flex; align-items: center; gap: 9px; }
+  .sticky-heading .button { font-size: 11px; white-space: nowrap; }
   .sticky-heading .panel-heading-actions { flex-direction: column; align-items: flex-end; gap: 7px; }
 
   .portfolio-panel { position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow: auto; padding: 18px 10px 12px; }
@@ -1231,9 +1237,9 @@
   .edit-field select[multiple] { min-height: 104px; padding: 4px; }
   .edit-field input[type="checkbox"] { width: 22px; min-height: 22px; height: 22px; justify-self: start; accent-color: var(--blue); }
   .edit-field input:focus,
-  .edit-field input:disabled { background: var(--r3-surface-soft); color: var(--r3-text-muted); cursor: not-allowed; }
   .edit-field select:focus,
   .edit-field textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(15, 70, 140, .15); }
+  .edit-field input:disabled { background: var(--r3-surface-soft); color: var(--r3-text-muted); cursor: not-allowed; }
   .edit-field small { color: var(--r3-warning-ink); font-size: 9px; }
 
   @media (max-width: 1150px) {
@@ -2074,7 +2080,9 @@
     editTitle: document.getElementById("edit-dialog-title"),
     cancelEdit: document.getElementById("cancel-edit"),
     saveEdit: document.getElementById("save-edit"),
-    historyPanel: document.getElementById("history-panel")
+    historyPanel: document.getElementById("history-panel"),
+    relatedPanel: document.getElementById("related-panel"),
+    addDocument: document.getElementById("add-document-button")
   };
 
   const state = {
@@ -2091,7 +2099,7 @@
     initialized: false,
     loading: false,
     saving: false,
-    // { docId } tant que le formulaire sur place est ouvert : la selection est
+    // { docId } (null à la création) tant que le formulaire sur place est ouvert : la selection est
     // figee, les rendus et le curseur Grist ne touchent ni au brouillon ni a la
     // fiche en lecture.
     edition: null
@@ -3190,9 +3198,9 @@
   // formules : elles se recalculent, on ne les propose pas à la saisie.
   const editorFields = [
     { key: "Titre", label: "Titre", type: "text", required: true, span: 2 },
-    { key: "Createur_du_document", label: "Créateur", type: "ref", options: () => referencesFor("Créateur") },
-    { key: "Categorie", label: "Catégorie", type: "ref", options: () => referencesFor("Catégorie de document") },
-    { key: "Type_du_document", label: "Type", type: "ref", options: () => referencesFor("Type de document") },
+    { key: "Createur_du_document", label: "Créateur", type: "ref", required: true, options: () => referencesFor("Créateur") },
+    { key: "Categorie", label: "Catégorie", type: "ref", required: true, options: () => referencesFor("Catégorie de document") },
+    { key: "Type_du_document", label: "Type", type: "ref", required: true, options: () => referencesFor("Type de document") },
     { key: "Numero", label: "Numéro", type: "number", step: "1" },
     { key: "No_Edition", label: "N° d’édition", type: "number", step: "1" },
     { key: "No_Version", label: "N° de version", type: "number", step: "1" },
@@ -3249,6 +3257,32 @@
     synchroniser();
   }
 
+  // Le code se déduit du créateur, de la catégorie, du type et du numéro : à la
+  // création, l'aide signale un numéro pris, sinon rappelle le dernier utilisé.
+  // Simple avertissement : un document retiré partage parfois le code du nouveau.
+  function aideNumero({ createur, categorie, type, numero }) {
+    if (!createur || !categorie || !type) return "";
+    const serie = state.documents.filter(doc => Number(doc.Createur_du_document) === createur
+      && Number(doc.Categorie) === categorie && Number(doc.Type_du_document) === type && doc.Numero !== null);
+    if (!serie.length) return "Aucun document dans cette série : commencez à 1.";
+    const pris = serie.filter(doc => Number(doc.Numero) === numero)
+      .sort((a, b) => Number(inForce(b)) - Number(inForce(a)))[0];
+    if (pris) return `Déjà utilisé par ${pris.Code}${inForce(pris) ? "" : " (retiré)"} : « ${pris.Titre} ».`;
+    return `Dernier numéro utilisé dans cette série : ${Math.max(...serie.map(doc => Number(doc.Numero)))}.`;
+  }
+
+  function preparerCreation() {
+    editorControls.get("Document_en_vigueur").control.checked = true;
+    const { control: numero, hint } = editorControls.get("Numero");
+    const champs = ["Createur_du_document", "Categorie", "Type_du_document"].map(cle => editorControls.get(cle).control);
+    const synchroniser = () => {
+      const [createur, categorie, type] = champs.map(champ => Number(champ.value));
+      hint.textContent = aideNumero({ createur, categorie, type, numero: numero.value === "" ? null : Number(numero.value) });
+      hint.hidden = !hint.textContent;
+    };
+    for (const champ of [...champs, numero]) champ.addEventListener("change", synchroniser);
+  }
+
   let editorControls = null;
   let editorSnapshot = null;
 
@@ -3258,7 +3292,8 @@
     return [elements.portfolioPanel, elements.filtersPanel];
   }
 
-  function ouvrirEdition() {
+  function ouvrirEdition(creation) {
+    elements.relatedPanel.hidden = creation;
     elements.editForm.hidden = false;
     elements.overview.hidden = true;
     zonesFigees().forEach(zone => { zone.inert = true; });
@@ -3268,25 +3303,29 @@
   }
 
   function fermerEdition() {
+    const creation = state.edition?.docId === null;
     state.edition = null;
+    elements.relatedPanel.hidden = false;
     elements.editForm.hidden = true;
     elements.overview.hidden = false;
     zonesFigees().forEach(zone => { zone.inert = false; });
     // Un changement de curseur recu pendant l'edition a ete mis de cote.
     appliquerDocumentDemande();
     renderCatalogue();
-    boutonModifier?.focus();
+    (creation ? elements.addDocument : boutonModifier)?.focus();
   }
 
   function openEditor(doc) {
     editorControls = buildEditorGrid(elements.editGrid, editorFields);
     editorSnapshot = fillEditorGrid(editorControls, doc);
     preparerPublication();
-    elements.editTitle.textContent = `Modifier le document ${validScalar(doc.Code) || `#${doc.id}`}`;
+    if (!doc) preparerCreation();
+    elements.editTitle.textContent = doc
+      ? `Modifier le document ${validScalar(doc.Code) || `#${doc.id}`}` : "Ajouter un document";
     elements.saveEdit.disabled = false;
-    elements.saveEdit.textContent = "Enregistrer";
-    state.edition = { docId: doc.id };
-    ouvrirEdition();
+    elements.saveEdit.textContent = doc ? "Enregistrer" : "Créer le document";
+    state.edition = { docId: doc ? doc.id : null };
+    ouvrirEdition(!doc);
   }
 
   // Ce que l'historique affiche : des libellés, pas des Row IDs.
@@ -3341,7 +3380,8 @@
       setNotice(`Modification impossible : ${error?.message || error}`, true);
       return;
     }
-    if (!Object.keys(update).length) {
+    const creation = state.edition.docId === null;
+    if (!creation && !Object.keys(update).length) {
       fermerEdition();
       setNotice("Aucune modification à enregistrer.");
       return;
@@ -3354,27 +3394,36 @@
     elements.cancelEdit.disabled = true;
     elements.saveEdit.textContent = "Enregistrement…";
     // La fiche ouverte, pas la selection du moment : c'est elle que le brouillon decrit.
-    const docId = state.edition.docId;
+    let docId = state.edition.docId;
     const avant = state.documents.find(candidate => candidate.id === docId) || null;
     try {
       // Update et historique dans le même lot : un rechargement d'iframe après
       // l'écriture ne peut plus perdre la trace (cf. annuaire, 2026-08-29).
-      const lot = [["UpdateRecord", MCT_TABLE, docId, update]];
-      const histo = actionHistorique(lignesHistorique(docId, avant, update));
+      // À la création, l'identifiant négatif relie la trace au futur document.
+      const lot = [creation ? ["AddRecord", MCT_TABLE, -1, update] : ["UpdateRecord", MCT_TABLE, docId, update]];
+      const histo = actionHistorique(creation
+        ? [{ Document_concerne: -1, Operation: "Création", Champ: "", Avant: "", Apres: update.Titre }]
+        : lignesHistorique(docId, avant, update));
       if (histo) lot.push(histo);
-      await grist.docApi.applyUserActions(lot);
+      const resultat = await grist.docApi.applyUserActions(lot);
+      if (creation) {
+        const cree = resultat?.retValues?.[0];
+        docId = Number(typeof cree === "object" ? cree?.id : cree);
+        // Révélé même si les filtres courants l'excluent.
+        state.requestedId = docId;
+      }
       // Rechargement avant fermeture : la fiche n'est rerendue qu'une fois, a
       // jour, et le focus revient sur son bouton Modifier.
       await loadData();
       fermerEdition();
-      setNotice(`Document #${docId} mis à jour. Le code, la portée et l’espace de publication sont recalculés par Grist.`);
+      setNotice(`Document #${docId} ${creation ? "créé" : "mis à jour"}. Le code, la portée et l’espace de publication sont recalculés par Grist.`);
     } catch (error) {
-      setNotice(`Modification impossible : ${error?.message || error}`, true);
+      setNotice(`${creation ? "Création" : "Modification"} impossible : ${error?.message || error}`, true);
     } finally {
       state.saving = false;
       elements.saveEdit.disabled = false;
       elements.cancelEdit.disabled = false;
-      elements.saveEdit.textContent = "Enregistrer";
+      elements.saveEdit.textContent = creation ? "Créer le document" : "Enregistrer";
     }
   }
 
@@ -3512,6 +3561,7 @@
   elements.sortSelect.addEventListener("change", renderCatalogue);
   elements.resetFilters.addEventListener("click", () => { resetFilters(); filtresGardes.sauver(); });
   elements.filtersPanel.addEventListener("change", filtresGardes.sauver);
+  elements.addDocument.addEventListener("click", () => openEditor(null));
   elements.refresh.addEventListener("click", loadData);
   elements.editForm.addEventListener("submit", submitEditor);
   elements.cancelEdit.addEventListener("click", () => fermerEdition());
